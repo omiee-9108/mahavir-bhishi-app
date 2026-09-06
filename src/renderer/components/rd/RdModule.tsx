@@ -274,7 +274,7 @@ export const RdModule: React.FC = () => {
           >
             {rdSchemes.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.name} ({s.tenure_months} Months)
+                {s.name}
               </option>
             ))}
           </select>

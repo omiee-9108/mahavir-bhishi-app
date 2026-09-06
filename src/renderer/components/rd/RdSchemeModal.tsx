@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { RdScheme } from '../../../types';
-import { X, Clock, AlertCircle } from 'lucide-react';
+import { X, AlertCircle } from 'lucide-react';
 import { getTodayDate } from '../../utils/date';
 
 interface RdSchemeModalProps {
@@ -17,7 +17,6 @@ export const RdSchemeModal: React.FC<RdSchemeModalProps> = ({
   schemeToEdit,
 }) => {
   const [name, setName] = useState('');
-  const [tenureMonths, setTenureMonths] = useState(12);
   const [status, setStatus] = useState<'active' | 'completed' | 'archived'>('active');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -25,11 +24,9 @@ export const RdSchemeModal: React.FC<RdSchemeModalProps> = ({
   useEffect(() => {
     if (schemeToEdit) {
       setName(schemeToEdit.name);
-      setTenureMonths(schemeToEdit.tenure_months);
       setStatus(schemeToEdit.status);
     } else {
-      setName('Mahavir 1-Year Monthly RD 2026');
-      setTenureMonths(12);
+      setName('Mahavir Monthly RD Scheme');
       setStatus('active');
     }
     setError('');
@@ -43,17 +40,13 @@ export const RdSchemeModal: React.FC<RdSchemeModalProps> = ({
       setError('Please provide a scheme name.');
       return;
     }
-    if (tenureMonths < 12) {
-      setError('Duration must be at least 12 months (1 Year). Recurring deposits cannot be less than 1 year.');
-      return;
-    }
 
     try {
       setIsSubmitting(true);
       setError('');
       await onSave({
         name: name.trim(),
-        tenure_months: tenureMonths,
+        tenure_months: schemeToEdit?.tenure_months || 12,
         annual_interest_rate: schemeToEdit?.annual_interest_rate || 0,
         compounding_frequency: schemeToEdit?.compounding_frequency || 'simple',
         start_date: schemeToEdit?.start_date || getTodayDate(),
@@ -173,35 +166,9 @@ export const RdSchemeModal: React.FC<RdSchemeModalProps> = ({
             />
           </div>
 
-          {/* Tenure in Months */}
-          <div style={{ marginBottom: '14px' }}>
-            <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '5px' }}>
-              <Clock size={12} style={{ display: 'inline', marginRight: '4px' }} />
-              Default Duration *
-            </label>
-            <select
-              value={tenureMonths}
-              onChange={(e) => setTenureMonths(parseInt(e.target.value))}
-              style={{
-                width: '100%',
-                padding: '8px 10px',
-                border: '1px solid #CBD5E1',
-                borderRadius: '4px',
-                fontSize: '13px',
-                fontWeight: 600,
-                background: '#FFFFFF',
-              }}
-            >
-              <option value={12}>1 Year (12 Months)</option>
-              <option value={24}>2 Years (24 Months)</option>
-              <option value={36}>3 Years (36 Months)</option>
-              <option value={48}>4 Years (48 Months)</option>
-              <option value={60}>5 Years (60 Months)</option>
-            </select>
-            <p style={{ margin: '6px 0 0 0', fontSize: '11px', color: '#64748B', lineHeight: '1.4' }}>
-              ℹ️ Individual member accounts configure their own independent Start Dates and maturity timelines when created.
+            <p style={{ margin: '8px 0 0 0', fontSize: '12px', color: '#64748B', lineHeight: '1.5' }}>
+              ℹ️ Individual member accounts configure their own independent tenure (duration), monthly deposit, and start dates upon registration.
             </p>
-          </div>
 
           {/* Form Actions */}
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '22px' }}>
