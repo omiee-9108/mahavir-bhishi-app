@@ -146,6 +146,7 @@ export interface ElectronAPI {
   getRdSettlements: (rdSchemeId: string) => Promise<import('./rd').RdSettlement[]>;
   saveRdSettlement: (settlement: Omit<import('./rd').RdSettlement, 'id' | 'created_at' | 'updated_at'>) => Promise<import('./rd').RdSettlement>;
   deleteRdSettlement: (id: string) => Promise<boolean>;
+  showNotification?: (title: string, body: string) => Promise<boolean>;
 }
 
 export * from './rd';

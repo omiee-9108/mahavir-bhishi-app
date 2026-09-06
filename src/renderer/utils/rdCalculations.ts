@@ -116,3 +116,137 @@ export function calculateMaturityDate(startDateStr: string, tenureMonths: number
     return '';
   }
 }
+
+export interface MaturityAlertInfo {
+  maturityDate: string;
+  daysRemaining: number;
+  isDueInOneWeek: boolean;
+  isDueToday: boolean;
+  isOverdue: boolean;
+  isMatured: boolean;
+  badgeLabel: string;
+  badgeColor: string;
+  badgeBg: string;
+  badgeBorder: string;
+}
+
+export interface MemberMonthMeta {
+  monthIndex: number;
+  monthLabel: string; // e.g. "Sep 2025"
+  dueDate: string; // e.g. "2025-09-10"
+  isMaturityMonth: boolean;
+}
+
+/**
+ * Computes maturity status, countdown days, and 1-week advance alert flags for an RD account
+ */
+export function getRdMaturityStatus(
+  startDateStr: string,
+  tenureMonths: number,
+  status: string = 'active'
+): MaturityAlertInfo {
+  const maturityDate = calculateMaturityDate(startDateStr, tenureMonths);
+  if (!maturityDate) {
+    return {
+      maturityDate: '',
+      daysRemaining: 9999,
+      isDueInOneWeek: false,
+      isDueToday: false,
+      isOverdue: false,
+      isMatured: status === 'matured' || status === 'closed',
+      badgeLabel: 'Active',
+      badgeColor: '#047857',
+      badgeBg: '#ECFDF5',
+      badgeBorder: '#A7F3D0',
+    };
+  }
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const matDate = new Date(maturityDate);
+  matDate.setHours(0, 0, 0, 0);
+
+  const diffMs = matDate.getTime() - today.getTime();
+  const daysRemaining = Math.round(diffMs / (1000 * 60 * 60 * 24));
+
+  const isMatured = status === 'matured' || status === 'closed';
+  const isDueToday = !isMatured && daysRemaining === 0;
+  const isDueInOneWeek = !isMatured && daysRemaining > 0 && daysRemaining <= 7;
+  const isOverdue = !isMatured && daysRemaining < 0;
+
+  let badgeLabel = 'Active';
+  let badgeColor = '#047857';
+  let badgeBg = '#ECFDF5';
+  let badgeBorder = '#A7F3D0';
+
+  if (isMatured) {
+    badgeLabel = '✓ Settled';
+    badgeColor = '#1E40AF';
+    badgeBg = '#EFF6FF';
+    badgeBorder = '#BFDBFE';
+  } else if (isDueToday) {
+    badgeLabel = '🚨 Matures Today!';
+    badgeColor = '#DC2626';
+    badgeBg = '#FEF2F2';
+    badgeBorder = '#FCA5A5';
+  } else if (isDueInOneWeek) {
+    badgeLabel = `🔔 Matures in ${daysRemaining} day${daysRemaining > 1 ? 's' : ''}`;
+    badgeColor = '#B45309';
+    badgeBg = '#FFFBEB';
+    badgeBorder = '#FDE68A';
+  } else if (isOverdue) {
+    const overdueDays = Math.abs(daysRemaining);
+    badgeLabel = `⚠️ Matured (${overdueDays}d ago)`;
+    badgeColor = '#DC2626';
+    badgeBg = '#FEF2F2';
+    badgeBorder = '#FCA5A5';
+  } else if (daysRemaining <= 30) {
+    badgeLabel = `Matures in ${daysRemaining} days`;
+    badgeColor = '#4338CA';
+    badgeBg = '#EEF2FF';
+    badgeBorder = '#C7D2FE';
+  }
+
+  return {
+    maturityDate,
+    daysRemaining,
+    isDueInOneWeek,
+    isDueToday,
+    isOverdue,
+    isMatured,
+    badgeLabel,
+    badgeColor,
+    badgeBg,
+    badgeBorder,
+  };
+}
+
+/**
+ * Generates exact month-by-month payment schedule from account's start date to maturity date
+ */
+export function generateMemberMonthSchedule(
+  startDateStr: string,
+  tenureMonths: number
+): MemberMonthMeta[] {
+  const result: MemberMonthMeta[] = [];
+  const baseDate = startDateStr ? new Date(startDateStr) : new Date();
+  const dayOfMonth = baseDate.getDate() || 10;
+  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  for (let m = 1; m <= tenureMonths; m++) {
+    const d = new Date(baseDate.getFullYear(), baseDate.getMonth() + (m - 1), dayOfMonth);
+    const mName = monthNames[d.getMonth()];
+    const y = d.getFullYear();
+    const formattedDate = `${y}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+    result.push({
+      monthIndex: m,
+      monthLabel: `${mName} ${y}`,
+      dueDate: formattedDate,
+      isMaturityMonth: m === tenureMonths,
+    });
+  }
+
+  return result;
+}

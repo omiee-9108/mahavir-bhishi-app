@@ -60,9 +60,10 @@ const api: ElectronAPI = {
   saveRdInstallment: (data) => ipcRenderer.invoke('rdInstallment:save', data),
   batchSaveRdInstallments: (items) => ipcRenderer.invoke('rdInstallment:batchSave', items),
 
-  getRdSettlements: (rdSchemeId) => ipcRenderer.invoke('rdSettlement:getAll', rdSchemeId),
+  getRdSettlements: (rdSchemeId: string) => ipcRenderer.invoke('rdSettlement:getAll', rdSchemeId),
   saveRdSettlement: (data) => ipcRenderer.invoke('rdSettlement:save', data),
   deleteRdSettlement: (id) => ipcRenderer.invoke('rdSettlement:delete', id),
+  showNotification: (title, body) => ipcRenderer.invoke('app:showNotification', { title, body }),
 };
 
 contextBridge.exposeInMainWorld('electronAPI', api);

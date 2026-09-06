@@ -234,4 +234,21 @@ export function registerIpcHandlers(): void {
   ipcMain.handle('rdSettlement:delete', async (_, id) => {
     return db.deleteRdSettlement(id);
   });
+
+  ipcMain.handle('app:showNotification', async (_, { title, body }: { title: string; body: string }) => {
+    try {
+      const { Notification } = require('electron');
+      if (Notification && Notification.isSupported && Notification.isSupported()) {
+        const notif = new Notification({
+          title,
+          body,
+        });
+        notif.show();
+        return true;
+      }
+    } catch (e) {
+      console.error('Notification error:', e);
+    }
+    return false;
+  });
 }

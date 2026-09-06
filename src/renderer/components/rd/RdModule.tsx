@@ -1,13 +1,13 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useRdData } from '../../hooks/useRdData';
-import { RdRegisterGrid } from './RdRegisterGrid';
-import { RdAccountManager } from './RdAccountManager';
+import { RdMemberListView } from './RdMemberListView';
+import { RdAccountModal } from './RdAccountModal';
+import { RdQuickEntryModal } from './RdQuickEntryModal';
 import { RdSchemeModal } from './RdSchemeModal';
 import { RdPassbookModal } from './RdPassbookModal';
 import { RdSettlementModal } from './RdSettlementModal';
 import { RdAccount } from '../../../types';
 import {
-  TableProperties,
   Users,
   Coins,
   Plus,
@@ -17,11 +17,15 @@ import {
   BookOpen,
   Calendar,
   PiggyBank,
+  Bell,
+  AlertTriangle,
+  Zap,
 } from 'lucide-react';
 import { formatINR } from '../../utils/currency';
 import { formatDate } from '../../utils/date';
+import { getRdMaturityStatus } from '../../utils/rdCalculations';
 
-type RdSubTab = 'register' | 'accounts' | 'settlements';
+type RdSubTab = 'members' | 'settlements';
 
 export const RdModule: React.FC = () => {
   const {
@@ -51,13 +55,54 @@ export const RdModule: React.FC = () => {
     deleteRdSettlement,
   } = useRdData();
 
-  const [activeSubTab, setActiveSubTab] = useState<RdSubTab>('register');
+  // Primary view is 'members' as explicitly requested
+  const [activeSubTab, setActiveSubTab] = useState<RdSubTab>('members');
   const [isNewSchemeModalOpen, setIsNewSchemeModalOpen] = useState(false);
   const [isEditSchemeModalOpen, setIsEditSchemeModalOpen] = useState(false);
+
+  // Account creation & editing modal state
+  const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
+  const [accountToEdit, setAccountToEdit] = useState<RdAccount | null>(null);
+
+  // Quick entry modal state
+  const [isQuickEntryOpen, setIsQuickEntryOpen] = useState(false);
 
   // Selected account for passbook or settlement
   const [selectedPassbookAccount, setSelectedPassbookAccount] = useState<RdAccount | null>(null);
   const [selectedSettlementAccount, setSelectedSettlementAccount] = useState<RdAccount | null>(null);
+
+  // 1-Week Advance Maturity Alert Detection across all active accounts
+  const maturingAccounts = useMemo(() => {
+    if (!activeRdScheme) return [];
+    return rdAccounts.filter((acc) => {
+      if (acc.status === 'matured' || acc.status === 'closed') return false;
+      const accTenure =
+        acc.tenure_months >= 12
+          ? acc.tenure_months
+          : activeRdScheme.tenure_months >= 12
+          ? activeRdScheme.tenure_months
+          : 12;
+      const st = getRdMaturityStatus(acc.start_date, accTenure, acc.status);
+      return st.isDueInOneWeek || st.isDueToday || st.isOverdue;
+    });
+  }, [rdAccounts, activeRdScheme]);
+
+  // Desktop OS notification trigger (notifies once per session or when count changes)
+  const lastNotifiedCountRef = useRef<number>(-1);
+  useEffect(() => {
+    if (
+      maturingAccounts.length > 0 &&
+      maturingAccounts.length !== lastNotifiedCountRef.current
+    ) {
+      lastNotifiedCountRef.current = maturingAccounts.length;
+      if (typeof window !== 'undefined' && window.electronAPI?.showNotification) {
+        window.electronAPI.showNotification(
+          'Mahavir Bhishi: RD Advance Maturity Alert 🔔',
+          `${maturingAccounts.length} member account(s) are maturing within 1 week or overdue! Check details in Member Accounts.`
+        );
+      }
+    }
+  }, [maturingAccounts.length]);
 
   // If no schemes exist yet
   if (rdSchemes.length === 0) {
@@ -130,6 +175,70 @@ export const RdModule: React.FC = () => {
 
   return (
     <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+      {/* 1-Week Advance Maturity Alert Notification Banner */}
+      {maturingAccounts.length > 0 && (
+        <div
+          className="no-print"
+          style={{
+            background: '#FEF2F2',
+            borderBottom: '1px solid #FCA5A5',
+            padding: '10px 20px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '12px',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <div
+              style={{
+                width: '28px',
+                height: '28px',
+                borderRadius: '50%',
+                background: '#FEE2E2',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#DC2626',
+              }}
+            >
+              <Bell size={16} />
+            </div>
+            <div>
+              <span style={{ fontSize: '13px', fontWeight: 800, color: '#991B1B' }}>
+                Advance Maturity Alert:
+              </span>{' '}
+              <span style={{ fontSize: '13px', color: '#7F1D1D' }}>
+                <strong>{maturingAccounts.length}</strong> member account
+                {maturingAccounts.length > 1 ? 's are' : ' is'} maturing within 1 week or already due!
+                Click below to review their personalized dossiers and prepare settlements.
+              </span>
+            </div>
+          </div>
+
+          <button
+            onClick={() => setActiveSubTab('members')}
+            style={{
+              background: '#DC2626',
+              color: '#FFFFFF',
+              border: 'none',
+              borderRadius: '6px',
+              padding: '6px 14px',
+              fontSize: '12px',
+              fontWeight: 700,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              whiteSpace: 'nowrap',
+              boxShadow: '0 1px 2px rgba(220, 38, 38, 0.2)',
+            }}
+          >
+            Review Maturing Members ({maturingAccounts.length}) →
+          </button>
+        </div>
+      )}
+
       {/* RD Sub-Header: Scheme Selector & Sub-Tabs */}
       <div
         className="no-print"
@@ -189,21 +298,44 @@ export const RdModule: React.FC = () => {
               <Edit2 size={13} /> Settings
             </button>
           )}
+
+          {activeRdScheme && (
+            <button
+              onClick={() => setIsQuickEntryOpen(true)}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '6px 12px',
+                fontSize: '12px',
+                fontWeight: 700,
+                background: '#FEF3C7',
+                color: '#92400E',
+                border: '1px solid #FCD34D',
+                borderRadius: '4px',
+                cursor: 'pointer',
+              }}
+              title="Open Fast Monthly Batch Entry"
+            >
+              <Zap size={13} /> Quick Entry
+            </button>
+          )}
         </div>
 
         {/* Right: Sub-Tabs */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          {/* Primary View: Member Accounts */}
           <button
-            onClick={() => setActiveSubTab('register')}
+            onClick={() => setActiveSubTab('members')}
             style={{
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
               padding: '12px 14px',
               fontSize: '13px',
-              fontWeight: activeSubTab === 'register' ? 700 : 500,
-              color: activeSubTab === 'register' ? '#047857' : '#64748B',
-              borderBottom: activeSubTab === 'register' ? '2.5px solid #047857' : '2.5px solid transparent',
+              fontWeight: activeSubTab === 'members' ? 700 : 500,
+              color: activeSubTab === 'members' ? '#047857' : '#64748B',
+              borderBottom: activeSubTab === 'members' ? '2.5px solid #047857' : '2.5px solid transparent',
               background: 'transparent',
               borderTop: 'none',
               borderLeft: 'none',
@@ -211,30 +343,27 @@ export const RdModule: React.FC = () => {
               cursor: 'pointer',
             }}
           >
-            <TableProperties size={15} /> Monthly Register
+            <Users size={15} /> Member Accounts ({rdAccounts.length})
+            {maturingAccounts.length > 0 && (
+              <span
+                style={{
+                  background: '#EF4444',
+                  color: '#FFFFFF',
+                  fontSize: '10px',
+                  fontWeight: 800,
+                  padding: '1px 6px',
+                  borderRadius: '10px',
+                  marginLeft: '4px',
+                }}
+              >
+                {maturingAccounts.length}
+              </span>
+            )}
           </button>
 
-          <button
-            onClick={() => setActiveSubTab('accounts')}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '12px 14px',
-              fontSize: '13px',
-              fontWeight: activeSubTab === 'accounts' ? 700 : 500,
-              color: activeSubTab === 'accounts' ? '#047857' : '#64748B',
-              borderBottom: activeSubTab === 'accounts' ? '2.5px solid #047857' : '2.5px solid transparent',
-              background: 'transparent',
-              borderTop: 'none',
-              borderLeft: 'none',
-              borderRight: 'none',
-              cursor: 'pointer',
-            }}
-          >
-            <Users size={15} /> Account Holders ({rdAccounts.length})
-          </button>
 
+
+          {/* Third View: Settlements */}
           <button
             onClick={() => setActiveSubTab('settlements')}
             style={{
@@ -259,37 +388,33 @@ export const RdModule: React.FC = () => {
       </div>
 
       {/* Body Views */}
-      <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: activeSubTab === 'register' ? 'hidden' : 'auto' }}>
-        {activeRdScheme && activeSubTab === 'register' && (
-          <RdRegisterGrid
+      <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: activeSubTab === 'settlements' ? 'auto' : 'hidden' }}>
+        {/* Primary View: Member List & Dossier Timeline */}
+        {activeRdScheme && activeSubTab === 'members' && (
+          <RdMemberListView
             scheme={activeRdScheme}
             accounts={rdAccounts}
             installmentMatrix={installmentMatrix}
             accountTotals={accountTotals}
-            monthTotals={monthTotals}
-            grandTotalCollected={grandTotalCollected}
-            grandExpectedPrincipal={grandExpectedPrincipal}
+            settlementMap={settlementMap}
             onSaveInstallment={saveRdInstallment}
-            onBatchSaveInstallments={batchSaveRdInstallments}
             onOpenPassbook={(acc) => setSelectedPassbookAccount(acc)}
             onOpenSettlement={(acc) => setSelectedSettlementAccount(acc)}
-            onSwitchToAccounts={() => setActiveSubTab('accounts')}
+            onOpenEditAccount={(acc) => {
+              setAccountToEdit(acc);
+              setIsAccountModalOpen(true);
+            }}
+            onOpenCreateAccount={() => {
+              setAccountToEdit(null);
+              setIsAccountModalOpen(true);
+            }}
+            onOpenQuickEntry={() => setIsQuickEntryOpen(true)}
           />
         )}
 
-        {activeRdScheme && activeSubTab === 'accounts' && (
-          <RdAccountManager
-            scheme={activeRdScheme}
-            accounts={rdAccounts}
-            accountTotals={accountTotals}
-            onCreateAccount={createRdAccount}
-            onUpdateAccount={updateRdAccount}
-            onDeleteAccount={deleteRdAccount}
-            onOpenPassbook={(acc) => setSelectedPassbookAccount(acc)}
-            onOpenSettlement={(acc) => setSelectedSettlementAccount(acc)}
-          />
-        )}
 
+
+        {/* Settlements Table */}
         {activeRdScheme && activeSubTab === 'settlements' && (
           <div style={{ padding: '24px', maxWidth: '1200px', margin: '0 auto', width: '100%' }}>
             {/* Overview cards */}
@@ -345,7 +470,7 @@ export const RdModule: React.FC = () => {
                   {rdSettlements.length === 0 ? (
                     <tr>
                       <td colSpan={9} style={{ textAlign: 'center', padding: '36px', color: '#64748B' }}>
-                        No settlements recorded yet. When an account reaches completion, click <strong>"Settle"</strong> in the register or account manager!
+                        No settlements recorded yet. When an account reaches completion, click <strong>"Settle"</strong> in the member accounts list or register!
                       </td>
                     </tr>
                   ) : (
@@ -426,6 +551,34 @@ export const RdModule: React.FC = () => {
           onClose={() => setIsEditSchemeModalOpen(false)}
           schemeToEdit={activeRdScheme}
           onSave={(data) => updateRdScheme(activeRdScheme.id, data)}
+        />
+      )}
+
+      {/* Create / Edit Account Modal */}
+      {isAccountModalOpen && activeRdScheme && (
+        <RdAccountModal
+          isOpen={isAccountModalOpen}
+          onClose={() => {
+            setIsAccountModalOpen(false);
+            setAccountToEdit(null);
+          }}
+          scheme={activeRdScheme}
+          accounts={rdAccounts}
+          accountToEdit={accountToEdit}
+          onCreateAccount={createRdAccount}
+          onUpdateAccount={updateRdAccount}
+        />
+      )}
+
+      {/* Quick Entry Modal with instant matrix syncing */}
+      {isQuickEntryOpen && activeRdScheme && (
+        <RdQuickEntryModal
+          isOpen={isQuickEntryOpen}
+          onClose={() => setIsQuickEntryOpen(false)}
+          scheme={activeRdScheme}
+          accounts={rdAccounts}
+          installmentMatrix={installmentMatrix}
+          onBatchSaveInstallments={batchSaveRdInstallments}
         />
       )}
 

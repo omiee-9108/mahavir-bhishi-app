@@ -1,7 +1,7 @@
 {
   "name": "mahavir-bhishi",
   "productName": "Mahavir Bhishi",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Mahavir Bhishi - Offline Digital Savings Register",
   "main": "dist-electron/main/index.js",
   "scripts": {
