@@ -9,16 +9,22 @@
     'dist/**/*',
     'dist-electron/**/*',
     'node_modules/sql.js/dist/sql-wasm.wasm',
+    'default_seed.db',
     'package.json'
   ],
   asarUnpack: [
     '**/node_modules/sql.js/dist/sql-wasm.wasm',
-    '**/sql-wasm.wasm'
+    '**/sql-wasm.wasm',
+    '**/default_seed.db'
   ],
   extraResources: [
     {
       from: 'node_modules/sql.js/dist/sql-wasm.wasm',
       to: 'sql-wasm.wasm'
+    },
+    {
+      from: 'default_seed.db',
+      to: 'default_seed.db'
     }
   ],
   win: {

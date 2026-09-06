@@ -297,6 +297,29 @@ export function getAutoBackupStatus() {
   };
 }
 
+function getSeedDbBuffer(): Buffer | null {
+  const possibleSeedPaths = [
+    path.join(__dirname, 'default_seed.db'),
+    path.join(__dirname, '../default_seed.db'),
+    path.join(__dirname, '../../default_seed.db'),
+    path.join(process.resourcesPath || '', 'default_seed.db'),
+    path.join(process.resourcesPath || '', 'app.asar.unpacked/default_seed.db'),
+    path.join(app ? app.getAppPath() : '', 'default_seed.db'),
+    path.join(__dirname, '../../backups/auto_backups/latest_live_backup.db'),
+  ];
+  for (const sp of possibleSeedPaths) {
+    if (fs.existsSync(sp)) {
+      try {
+        const buf = fs.readFileSync(sp);
+        if (buf && buf.length > 2000) {
+          return buf;
+        }
+      } catch (err) {}
+    }
+  }
+  return null;
+}
+
 export async function initDatabase(): Promise<void> {
   const dbPath = getDbPath();
   
@@ -341,6 +364,24 @@ export async function initDatabase(): Promise<void> {
     try {
       const fileBuffer = fs.readFileSync(dbPath);
       db = new SQL.Database(fileBuffer);
+      // If user has an empty database (0 schemes), seed with pre-entered records
+      try {
+        const checkStmt = db.prepare("SELECT count(*) FROM schemes");
+        let count = 0;
+        if (checkStmt.step()) {
+          count = checkStmt.get()[0] as number;
+        }
+        checkStmt.free();
+        if (count === 0) {
+          const seedBuf = getSeedDbBuffer();
+          if (seedBuf) {
+            db.close();
+            db = new SQL.Database(seedBuf);
+            writeAtomicFileSync(dbPath, seedBuf);
+            console.log('Seeded database with pre-entered schemes and member data.');
+          }
+        }
+      } catch (schemaErr) {}
     } catch (e) {
       console.error('CRITICAL: Error loading existing db, initiating auto-recovery:', e);
       // 1. Quarantine corrupted file
@@ -395,12 +436,33 @@ export async function initDatabase(): Promise<void> {
       }
 
       if (!recovered) {
-        console.warn('No valid backup available; initializing fresh empty database.');
-        db = new SQL.Database();
+        const seedBuf = getSeedDbBuffer();
+        if (seedBuf) {
+          try {
+            db = new SQL.Database(seedBuf);
+            writeAtomicFileSync(dbPath, seedBuf);
+            recovered = true;
+          } catch (sErr) {}
+        }
+        if (!recovered) {
+          console.warn('No valid backup available; initializing fresh database.');
+          db = new SQL.Database();
+        }
       }
     }
   } else {
-    db = new SQL.Database();
+    const seedBuf = getSeedDbBuffer();
+    if (seedBuf) {
+      try {
+        db = new SQL.Database(seedBuf);
+        writeAtomicFileSync(dbPath, seedBuf);
+        console.log('Initialized database with pre-entered client ledger records.');
+      } catch (seedInitErr) {
+        db = new SQL.Database();
+      }
+    } else {
+      db = new SQL.Database();
+    }
   }
 
   createTables();

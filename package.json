@@ -6,7 +6,7 @@
   "main": "dist-electron/main/index.js",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build && tsc -p tsconfig.electron.json && node -e \"fs.copyFileSync('node_modules/sql.js/dist/sql-wasm.wasm', 'dist/sql-wasm.wasm'); fs.copyFileSync('node_modules/sql.js/dist/sql-wasm.wasm', 'dist-electron/main/sql-wasm.wasm')\"",
+    "build": "tsc && vite build && tsc -p tsconfig.electron.json && node -e \"fs.copyFileSync('node_modules/sql.js/dist/sql-wasm.wasm', 'dist/sql-wasm.wasm'); fs.copyFileSync('node_modules/sql.js/dist/sql-wasm.wasm', 'dist-electron/main/sql-wasm.wasm'); if(fs.existsSync('default_seed.db')){fs.copyFileSync('default_seed.db', 'dist-electron/main/default_seed.db'); fs.copyFileSync('default_seed.db', 'dist/default_seed.db');}\"",
     "electron:dev": "concurrently -k \"vite\" \"wait-on tcp:5173 && tsc -p tsconfig.electron.json -w\" \"wait-on tcp:5173 && wait-on dist-electron/main/index.js && electron .\"",
     "start": "electron .",
     "dist:win": "npm run build && electron-builder --win",

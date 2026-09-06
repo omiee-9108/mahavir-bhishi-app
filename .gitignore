@@ -11,8 +11,10 @@ release/
 build/
 exports/
 
-# Local database & auto-backups (client data remains private)
+# Local database & auto-backups
 *.db
+!default_seed.db
+!src/main/default_seed.db
 *.db-journal
 *.db.tmp*
 *.corrupted*
