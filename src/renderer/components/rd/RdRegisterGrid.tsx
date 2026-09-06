@@ -607,12 +607,19 @@ export const RdRegisterGrid: React.FC<RdRegisterGridProps> = ({
                 </label>
                 <div style={{ display: 'flex', gap: '6px' }}>
                   <input
-                    type="number"
-                    min="0"
-                    step="any"
+                    type="text"
+                    inputMode="decimal"
+                    pattern="[0-9.]*"
+                    autoComplete="off"
                     autoFocus
+                    placeholder="0"
                     value={cellInputAmount}
-                    onChange={(e) => setCellInputAmount(e.target.value)}
+                    onChange={(e) => {
+                      const clean = e.target.value.replace(/[^0-9.]/g, '');
+                      const parts = clean.split('.');
+                      setCellInputAmount(parts.length > 2 ? parts[0] + '.' + parts.slice(1).join('') : clean);
+                    }}
+                    onFocus={(e) => e.target.select()}
                     style={{
                       flex: 1,
                       padding: '7px 10px',

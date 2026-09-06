@@ -241,6 +241,16 @@ textarea {
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 
+/* Hide number spinners completely across all browsers */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+}
+
 input:focus,
 select:focus,
 textarea:focus {

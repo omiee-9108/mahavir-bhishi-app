@@ -51,13 +51,17 @@ export const RdAccountManager: React.FC<RdAccountManagerProps> = ({
   const [address, setAddress] = useState('');
   const [nomineeName, setNomineeName] = useState('');
   const [nomineeRelation, setNomineeRelation] = useState('');
-  const [monthlyAmount, setMonthlyAmount] = useState(1000);
-  const [clientTenureMonths, setClientTenureMonths] = useState(scheme.tenure_months >= 12 ? scheme.tenure_months : 12);
-  const [interestRate, setInterestRate] = useState(0);
+  const [monthlyAmountStr, setMonthlyAmountStr] = useState('1000');
+  const [clientTenureMonthsStr, setClientTenureMonthsStr] = useState(String(scheme.tenure_months >= 12 ? scheme.tenure_months : 12));
+  const [interestRateStr, setInterestRateStr] = useState('0');
   const [startDate, setStartDate] = useState(scheme.start_date || getTodayDate());
   const [notes, setNotes] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
+
+  const monthlyAmount = parseFloat(monthlyAmountStr) || 0;
+  const clientTenureMonths = parseInt(clientTenureMonthsStr, 10) || 12;
+  const interestRate = parseFloat(interestRateStr) || 0;
 
   // Auto-calculated maturity estimate live in form based on client duration and admin interest rate %
   const maturityPreview = useMemo(() => {
@@ -102,10 +106,10 @@ export const RdAccountManager: React.FC<RdAccountManagerProps> = ({
     setAddress('');
     setNomineeName('');
     setNomineeRelation('');
-    setMonthlyAmount(1000);
+    setMonthlyAmountStr('1000');
     const tenure = scheme.tenure_months >= 12 ? scheme.tenure_months : 12;
-    setClientTenureMonths(tenure);
-    setInterestRate(0);
+    setClientTenureMonthsStr(String(tenure));
+    setInterestRateStr('0');
     setStartDate(scheme.start_date || getTodayDate());
     setNotes('');
     setFormError('');
@@ -121,10 +125,10 @@ export const RdAccountManager: React.FC<RdAccountManagerProps> = ({
     setAddress(acc.address || '');
     setNomineeName(acc.nominee_name || '');
     setNomineeRelation(acc.nominee_relation || '');
-    setMonthlyAmount(acc.monthly_amount);
+    setMonthlyAmountStr(String(acc.monthly_amount || ''));
     const tenure = acc.tenure_months >= 12 ? acc.tenure_months : scheme.tenure_months >= 12 ? scheme.tenure_months : 12;
-    setClientTenureMonths(tenure);
-    setInterestRate(acc.interest_rate || 0);
+    setClientTenureMonthsStr(String(tenure));
+    setInterestRateStr(String(acc.interest_rate || 0));
     setStartDate(acc.start_date);
     setNotes(acc.notes || '');
     setFormError('');
@@ -705,7 +709,7 @@ export const RdAccountManager: React.FC<RdAccountManagerProps> = ({
                     <button
                       key={preset.val}
                       type="button"
-                      onClick={() => setClientTenureMonths(preset.val)}
+                      onClick={() => setClientTenureMonthsStr(String(preset.val))}
                       style={{
                         padding: '4px 9px',
                         fontSize: '11px',
@@ -726,12 +730,18 @@ export const RdAccountManager: React.FC<RdAccountManagerProps> = ({
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <span style={{ fontSize: '11px', color: '#64748B' }}>Or custom duration:</span>
                   <input
-                    type="number"
-                    min="12"
-                    step="1"
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    autoComplete="off"
                     required
-                    value={clientTenureMonths}
-                    onChange={(e) => setClientTenureMonths(Math.max(1, parseInt(e.target.value) || 12))}
+                    className="tabular-numbers"
+                    value={clientTenureMonthsStr}
+                    onChange={(e) => {
+                      const val = e.target.value.replace(/[^0-9]/g, '');
+                      setClientTenureMonthsStr(val);
+                    }}
+                    onFocus={(e) => e.target.select()}
                     style={{
                       width: '80px',
                       padding: '4px 8px',
@@ -753,12 +763,20 @@ export const RdAccountManager: React.FC<RdAccountManagerProps> = ({
                     Monthly Deposit (₹) *
                   </label>
                   <input
-                    type="number"
-                    min="100"
-                    step="100"
+                    type="text"
+                    inputMode="decimal"
+                    pattern="[0-9.]*"
+                    autoComplete="off"
                     required
-                    value={monthlyAmount}
-                    onChange={(e) => setMonthlyAmount(parseFloat(e.target.value) || 0)}
+                    className="tabular-numbers"
+                    placeholder="1000"
+                    value={monthlyAmountStr}
+                    onChange={(e) => {
+                      const clean = e.target.value.replace(/[^0-9.]/g, '');
+                      const parts = clean.split('.');
+                      setMonthlyAmountStr(parts.length > 2 ? parts[0] + '.' + parts.slice(1).join('') : clean);
+                    }}
+                    onFocus={(e) => e.target.select()}
                     style={{
                       width: '100%',
                       padding: '7px 10px',
@@ -777,14 +795,20 @@ export const RdAccountManager: React.FC<RdAccountManagerProps> = ({
                   </label>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <input
-                      type="number"
-                      step="0.1"
-                      min="0"
-                      max="100"
+                      type="text"
+                      inputMode="decimal"
+                      pattern="[0-9.]*"
+                      autoComplete="off"
                       required
-                      value={interestRate}
-                      onChange={(e) => setInterestRate(parseFloat(e.target.value) || 0)}
+                      className="tabular-numbers"
                       placeholder="e.g. 8.0"
+                      value={interestRateStr}
+                      onChange={(e) => {
+                        const clean = e.target.value.replace(/[^0-9.]/g, '');
+                        const parts = clean.split('.');
+                        setInterestRateStr(parts.length > 2 ? parts[0] + '.' + parts.slice(1).join('') : clean);
+                      }}
+                      onFocus={(e) => e.target.select()}
                       style={{
                         width: '100%',
                         padding: '7px 10px',
@@ -803,7 +827,7 @@ export const RdAccountManager: React.FC<RdAccountManagerProps> = ({
                       <button
                         key={r}
                         type="button"
-                        onClick={() => setInterestRate(r)}
+                        onClick={() => setInterestRateStr(String(r))}
                         style={{
                           padding: '2px 8px',
                           fontSize: '11px',

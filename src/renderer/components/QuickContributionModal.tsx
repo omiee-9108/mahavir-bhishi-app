@@ -132,7 +132,7 @@ export const QuickContributionModal: React.FC<QuickContributionModalProps> = ({
         const amt = Number(existing.amount_paid || 0);
         initialMap[m.id] = {
           amount: amt,
-          amountText: amt > 0 ? amt.toString() : '0',
+          amountText: amt > 0 ? String(amt) : '',
           status: existing.status || 'unpaid',
           datePaid: existing.date_paid || wDate,
           mode: detectedMode,
@@ -141,7 +141,7 @@ export const QuickContributionModal: React.FC<QuickContributionModalProps> = ({
       } else {
         initialMap[m.id] = {
           amount: 0,
-          amountText: '0',
+          amountText: '',
           status: 'unpaid',
           datePaid: wDate,
           mode: 'Cash',
@@ -156,9 +156,13 @@ export const QuickContributionModal: React.FC<QuickContributionModalProps> = ({
   const totalWeeksCount = Number(scheme?.total_weeks || 20);
 
   // Update a single member's amount
-  const handleAmountChange = (memberId: string, valueStr: string) => {
+  const handleAmountChange = (memberId: string, rawVal: string) => {
     const member = sortedMembers.find((m) => m?.id === memberId);
     const rate = member ? safeGetRate(member) : 0;
+    // Allow digits and at most one decimal point
+    const clean = rawVal.replace(/[^0-9.]/g, '');
+    const parts = clean.split('.');
+    const valueStr = parts.length > 2 ? parts[0] + '.' + parts.slice(1).join('') : clean;
     const num = parseFloat(valueStr);
     const validNum = isNaN(num) || num < 0 ? 0 : num;
 
@@ -198,7 +202,7 @@ export const QuickContributionModal: React.FC<QuickContributionModalProps> = ({
           remarks: '',
         }),
         amount: rate,
-        amountText: rate > 0 ? rate.toString() : '0',
+        amountText: rate > 0 ? String(rate) : '',
         status: rate > 0 ? 'paid' : 'unpaid',
       },
     }));
@@ -215,7 +219,7 @@ export const QuickContributionModal: React.FC<QuickContributionModalProps> = ({
           remarks: '',
         }),
         amount: 0,
-        amountText: '0',
+        amountText: '',
         status: 'unpaid',
       },
     }));
@@ -782,17 +786,22 @@ export const QuickContributionModal: React.FC<QuickContributionModalProps> = ({
             {/* Flat custom fill input & button */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '3px' }}>
               <input
-                type="number"
-                min="0"
-                step="any"
+                type="text"
+                inputMode="decimal"
+                pattern="[0-9.]*"
+                autoComplete="off"
                 placeholder="₹ Amount"
                 value={customFillAmount}
-                onChange={(e) => setCustomFillAmount(e.target.value)}
+                onChange={(e) => {
+                  const clean = e.target.value.replace(/[^0-9.]/g, '');
+                  const parts = clean.split('.');
+                  setCustomFillAmount(parts.length > 2 ? parts[0] + '.' + parts.slice(1).join('') : clean);
+                }}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') handleApplyCustomFill();
                 }}
                 style={{
-                  width: '80px',
+                  width: '85px',
                   padding: '4px 6px',
                   border: '1px solid #CBD5E1',
                   borderRadius: '3px',
@@ -924,11 +933,13 @@ export const QuickContributionModal: React.FC<QuickContributionModalProps> = ({
                             </span>
                             <input
                               ref={(el) => { inputRefs.current[m.id] = el; }}
-                              type="number"
-                              min="0"
-                              step="any"
+                              type="text"
+                              inputMode="decimal"
+                              pattern="[0-9.]*"
+                              autoComplete="off"
+                              placeholder="0"
                               disabled={isSaving}
-                              value={row.amountText ?? '0'}
+                              value={row.amountText !== undefined ? row.amountText : (row.amount > 0 ? String(row.amount) : '')}
                               onChange={(e) => handleAmountChange(m.id, e.target.value)}
                               onKeyDown={(e) => handleKeyDown(e, index)}
                               onFocus={(e) => e.target.select()}

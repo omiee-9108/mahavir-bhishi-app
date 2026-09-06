@@ -28,6 +28,7 @@ export const CellEditorDialog: React.FC<CellEditorDialogProps> = ({
   onSave,
 }) => {
   const [amount, setAmount] = useState<number>(standardAmount);
+  const [amountStr, setAmountStr] = useState<string>(String(standardAmount || ''));
   const [status, setStatus] = useState<PaymentStatus>('paid');
   const [datePaid, setDatePaid] = useState<string>(defaultDate || getTodayDate());
   const [remarks, setRemarks] = useState<string>('');
@@ -37,12 +38,16 @@ export const CellEditorDialog: React.FC<CellEditorDialogProps> = ({
   useEffect(() => {
     if (isOpen) {
       if (currentContribution) {
-        setAmount(currentContribution.amount_paid);
+        const amt = Number(currentContribution.amount_paid || 0);
+        setAmount(amt);
+        setAmountStr(amt > 0 ? String(amt) : '');
         setStatus(currentContribution.status);
         setDatePaid(currentContribution.date_paid || defaultDate || getTodayDate());
         setRemarks(currentContribution.remarks || '');
       } else {
-        setAmount(standardAmount);
+        const std = Number(standardAmount || 0);
+        setAmount(std);
+        setAmountStr(std > 0 ? String(std) : '');
         setStatus('paid');
         setDatePaid(defaultDate || getTodayDate());
         setRemarks('');
@@ -58,8 +63,14 @@ export const CellEditorDialog: React.FC<CellEditorDialogProps> = ({
 
   if (!isOpen || !member) return null;
 
-  const handleAmountChange = (valStr: string) => {
-    const val = parseAmount(valStr);
+  const handleAmountChange = (rawVal: string) => {
+    const clean = rawVal.replace(/[^0-9.]/g, '');
+    const parts = clean.split('.');
+    const valStr = parts.length > 2 ? parts[0] + '.' + parts.slice(1).join('') : clean;
+    setAmountStr(valStr);
+
+    const num = parseFloat(valStr);
+    const val = isNaN(num) || num < 0 ? 0 : num;
     setAmount(val);
     if (val === 0) {
       setStatus('unpaid');
@@ -72,6 +83,7 @@ export const CellEditorDialog: React.FC<CellEditorDialogProps> = ({
 
   const handleQuickPreset = (presetAmount: number, presetStatus: PaymentStatus) => {
     setAmount(presetAmount);
+    setAmountStr(presetAmount > 0 ? String(presetAmount) : '');
     setStatus(presetStatus);
   };
 
@@ -131,13 +143,16 @@ export const CellEditorDialog: React.FC<CellEditorDialogProps> = ({
             </div>
             <input
               ref={inputRef}
-              type="number"
-              min="0"
-              step="any"
+              type="text"
+              inputMode="decimal"
+              pattern="[0-9.]*"
+              autoComplete="off"
+              placeholder="0"
               required
               className="tabular-numbers"
-              value={amount}
+              value={amountStr}
               onChange={(e) => handleAmountChange(e.target.value)}
+              onFocus={(e) => e.target.select()}
               style={{
                 width: '100%',
                 background: '#FFFFFF',

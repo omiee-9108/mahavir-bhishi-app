@@ -22,7 +22,7 @@ export const SchemeModal: React.FC<SchemeModalProps> = ({
   initialScheme,
 }) => {
   const [name, setName] = useState('');
-  const [totalWeeks, setTotalWeeks] = useState(51);
+  const [totalWeeksStr, setTotalWeeksStr] = useState('51');
   const [contributionAmount, setContributionAmount] = useState(1000);
   const [startDate, setStartDate] = useState(getTodayDate());
   const [status, setStatus] = useState<'active' | 'completed' | 'archived'>('active');
@@ -32,13 +32,13 @@ export const SchemeModal: React.FC<SchemeModalProps> = ({
   useEffect(() => {
     if (initialScheme) {
       setName(initialScheme.name);
-      setTotalWeeks(initialScheme.total_weeks);
+      setTotalWeeksStr(String(initialScheme.total_weeks || 51));
       setContributionAmount(initialScheme.contribution_amount);
       setStartDate(initialScheme.start_date);
       setStatus(initialScheme.status);
     } else {
       setName('');
-      setTotalWeeks(51);
+      setTotalWeeksStr('51');
       setContributionAmount(1000);
       setStartDate(getTodayDate());
       setStatus('active');
@@ -52,12 +52,14 @@ export const SchemeModal: React.FC<SchemeModalProps> = ({
     e.preventDefault();
     if (!name.trim()) return;
 
+    const parsedWeeks = Math.max(1, parseInt(totalWeeksStr, 10) || 51);
+
     try {
       setIsSubmitting(true);
       if (initialScheme && onUpdate) {
         await onUpdate(initialScheme.id, {
           name: name.trim(),
-          total_weeks: Number(totalWeeks),
+          total_weeks: parsedWeeks,
           contribution_amount: Number(contributionAmount),
           start_date: startDate,
           status,
@@ -66,7 +68,7 @@ export const SchemeModal: React.FC<SchemeModalProps> = ({
         await onSave({
           name: name.trim(),
           frequency: 'weekly',
-          total_weeks: Number(totalWeeks),
+          total_weeks: parsedWeeks,
           contribution_amount: Number(contributionAmount),
           start_date: startDate,
           status,
@@ -135,13 +137,19 @@ export const SchemeModal: React.FC<SchemeModalProps> = ({
                 Total Weeks (Cycle Length) *
               </label>
               <input
-                type="number"
-                min="1"
-                max="104"
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                autoComplete="off"
                 required
                 className="tabular-numbers"
-                value={totalWeeks}
-                onChange={(e) => setTotalWeeks(Math.max(1, parseInt(e.target.value) || 1))}
+                placeholder="51"
+                value={totalWeeksStr}
+                onChange={(e) => {
+                  const val = e.target.value.replace(/[^0-9]/g, '');
+                  setTotalWeeksStr(val);
+                }}
+                onFocus={(e) => e.target.select()}
                 style={{
                   width: '100%',
                   padding: '7px 10px',

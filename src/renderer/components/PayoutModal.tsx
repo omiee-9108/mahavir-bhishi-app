@@ -252,14 +252,21 @@ export const PayoutModal: React.FC<PayoutModalProps> = ({
                   <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
                     <span style={{ position: 'absolute', left: '10px', fontSize: '15px', fontWeight: 700, color: '#166534' }}>₹</span>
                     <input
-                      type="number"
-                      min="0"
-                      step="any"
+                      type="text"
+                      inputMode="decimal"
+                      pattern="[0-9.]*"
+                      autoComplete="off"
                       required
                       className="tabular-numbers"
-                      value={baseAmount === 0 ? '' : baseAmount}
-                      onChange={(e) => setBaseAmount(parseFloat(e.target.value) || 0)}
-                      placeholder="Enter base principal amount"
+                      value={baseAmount === 0 ? '' : String(baseAmount)}
+                      onChange={(e) => {
+                        const clean = e.target.value.replace(/[^0-9.]/g, '');
+                        const parts = clean.split('.');
+                        const sanitized = parts.length > 2 ? parts[0] + '.' + parts.slice(1).join('') : clean;
+                        setBaseAmount(parseFloat(sanitized) || 0);
+                      }}
+                      onFocus={(e) => e.target.select()}
+                      placeholder="0"
                       style={{
                         width: '100%',
                         background: '#FFFFFF',
@@ -322,13 +329,20 @@ export const PayoutModal: React.FC<PayoutModalProps> = ({
                   <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
                     <span style={{ position: 'absolute', left: '10px', fontSize: '15px', fontWeight: 700, color: '#B91C1C' }}>- ₹</span>
                     <input
-                      type="number"
-                      min="0"
-                      step="any"
+                      type="text"
+                      inputMode="decimal"
+                      pattern="[0-9.]*"
+                      autoComplete="off"
                       className="tabular-numbers"
-                      value={adminFee === 0 ? '' : adminFee}
-                      onChange={(e) => setAdminFee(parseFloat(e.target.value) || 0)}
-                      placeholder="Enter 1 week money"
+                      value={adminFee === 0 ? '' : String(adminFee)}
+                      onChange={(e) => {
+                        const clean = e.target.value.replace(/[^0-9.]/g, '');
+                        const parts = clean.split('.');
+                        const sanitized = parts.length > 2 ? parts[0] + '.' + parts.slice(1).join('') : clean;
+                        setAdminFee(parseFloat(sanitized) || 0);
+                      }}
+                      onFocus={(e) => e.target.select()}
+                      placeholder="0"
                       style={{
                         width: '100%',
                         background: '#FFFFFF',
@@ -358,13 +372,20 @@ export const PayoutModal: React.FC<PayoutModalProps> = ({
                   </div>
                   <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
                     <input
-                      type="number"
-                      min="0"
-                      step="any"
+                      type="text"
+                      inputMode="decimal"
+                      pattern="[0-9.]*"
+                      autoComplete="off"
                       className="tabular-numbers"
-                      value={interestPercent === 0 ? '' : interestPercent}
-                      onChange={(e) => setInterestPercent(parseFloat(e.target.value) || 0)}
-                      placeholder="Enter interest percentage (e.g. 2, 5, 7.5, 10)"
+                      value={interestPercent === 0 ? '' : String(interestPercent)}
+                      onChange={(e) => {
+                        const clean = e.target.value.replace(/[^0-9.]/g, '');
+                        const parts = clean.split('.');
+                        const sanitized = parts.length > 2 ? parts[0] + '.' + parts.slice(1).join('') : clean;
+                        setInterestPercent(parseFloat(sanitized) || 0);
+                      }}
+                      onFocus={(e) => e.target.select()}
+                      placeholder="0"
                       style={{
                         width: '100%',
                         background: '#FFFFFF',

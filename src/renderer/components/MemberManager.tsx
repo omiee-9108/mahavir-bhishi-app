@@ -50,12 +50,12 @@ export const MemberManager: React.FC<MemberManagerProps> = ({
   const [inlineRateValue, setInlineRateValue] = useState<string>('');
 
   // Single Member Form State
-  const [serialNumber, setSerialNumber] = useState(members.length + 1);
+  const [serialNumberStr, setSerialNumberStr] = useState(String(members.length + 1));
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [notes, setNotes] = useState('');
   const [turnWeek, setTurnWeek] = useState(members.length + 1);
-  const [weeklyCommitment, setWeeklyCommitment] = useState<number>(0);
+  const [weeklyCommitmentStr, setWeeklyCommitmentStr] = useState<string>('');
 
   // Bulk Add Form State
   const [bulkText, setBulkText] = useState('');
@@ -85,21 +85,22 @@ export const MemberManager: React.FC<MemberManagerProps> = ({
     setName('');
     setPhone('');
     setNotes('');
-    setSerialNumber(members.length + 1);
+    setSerialNumberStr(String(members.length + 1));
     setTurnWeek(members.length + 1);
-    setWeeklyCommitment(0);
+    setWeeklyCommitmentStr('');
     setEditingMember(null);
     setShowSingleModal(true);
   };
 
   const handleOpenEdit = (m: Member) => {
     setEditingMember(m);
-    setSerialNumber(m.serial_number || m.turn_week || 1);
+    setSerialNumberStr(String(m.serial_number || m.turn_week || 1));
     setName(m.name);
     setPhone(m.phone || '');
     setNotes(m.notes || '');
     setTurnWeek(m.turn_week);
-    setWeeklyCommitment(getMemberWeeklyExpected(m));
+    const exp = getMemberWeeklyExpected(m);
+    setWeeklyCommitmentStr(exp > 0 ? String(exp) : '');
     setShowSingleModal(true);
   };
 
@@ -107,24 +108,27 @@ export const MemberManager: React.FC<MemberManagerProps> = ({
     e.preventDefault();
     if (!name.trim()) return;
 
+    const parsedSerial = parseInt(serialNumberStr, 10) || (editingMember ? (editingMember.serial_number || 1) : members.length + 1);
+    const parsedCommitment = parseFloat(weeklyCommitmentStr) || 0;
+
     if (editingMember) {
       await onUpdateMember(editingMember.id, {
-        serial_number: Number(serialNumber),
+        serial_number: parsedSerial,
         name: name.trim(),
         phone: phone.trim(),
         notes: notes.trim(),
-        turn_week: Number(serialNumber),
-        weekly_commitment: Number(weeklyCommitment),
+        turn_week: parsedSerial,
+        weekly_commitment: parsedCommitment,
       });
     } else {
       await onCreateMember({
         scheme_id: scheme.id,
-        serial_number: Number(serialNumber),
+        serial_number: parsedSerial,
         name: name.trim(),
         phone: phone.trim(),
         notes: notes.trim(),
-        turn_week: Number(serialNumber),
-        weekly_commitment: Number(weeklyCommitment),
+        turn_week: parsedSerial,
+        weekly_commitment: parsedCommitment,
         status: 'active',
       });
     }
@@ -239,13 +243,18 @@ export const MemberManager: React.FC<MemberManagerProps> = ({
                         <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', gap: '4px' }}>
                           <span style={{ fontSize: '12px', fontWeight: 700, color: '#1E40AF' }}>₹</span>
                           <input
-                            type="number"
+                            type="text"
+                            inputMode="decimal"
+                            pattern="[0-9.]*"
                             autoFocus
-                            min="0"
-                            step="any"
                             className="tabular-numbers"
                             value={inlineRateValue}
-                            onChange={(e) => setInlineRateValue(e.target.value)}
+                            onChange={(e) => {
+                              const clean = e.target.value.replace(/[^0-9.]/g, '');
+                              const parts = clean.split('.');
+                              setInlineRateValue(parts.length > 2 ? parts[0] + '.' + parts.slice(1).join('') : clean);
+                            }}
+                            onFocus={(e) => e.target.select()}
                             onKeyDown={(e) => {
                               if (e.key === 'Enter') saveInlineRate(m.id);
                               if (e.key === 'Escape') setEditingRateMemberId(null);
@@ -470,14 +479,20 @@ export const MemberManager: React.FC<MemberManagerProps> = ({
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <span style={{ fontSize: '16px', fontWeight: 800, color: '#1E40AF' }}>₹</span>
                   <input
-                    type="number"
-                    min="0"
-                    step="any"
+                    type="text"
+                    inputMode="decimal"
+                    pattern="[0-9.]*"
+                    autoComplete="off"
                     required
                     className="tabular-numbers"
                     placeholder="Enter amount (e.g. 50, 100, 500, 1000)"
-                    value={weeklyCommitment}
-                    onChange={(e) => setWeeklyCommitment(parseFloat(e.target.value) || 0)}
+                    value={weeklyCommitmentStr}
+                    onChange={(e) => {
+                      const clean = e.target.value.replace(/[^0-9.]/g, '');
+                      const parts = clean.split('.');
+                      setWeeklyCommitmentStr(parts.length > 2 ? parts[0] + '.' + parts.slice(1).join('') : clean);
+                    }}
+                    onFocus={(e) => e.target.select()}
                     style={{
                       flex: 1,
                       padding: '8px 12px',
@@ -498,16 +513,20 @@ export const MemberManager: React.FC<MemberManagerProps> = ({
                     Serial Number (Sr. No.) *
                   </label>
                   <input
-                    type="number"
-                    min="1"
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    autoComplete="off"
                     required
                     className="tabular-numbers"
-                    value={serialNumber}
+                    placeholder="e.g. 1"
+                    value={serialNumberStr}
                     onChange={(e) => {
-                      const val = parseInt(e.target.value) || 1;
-                      setSerialNumber(val);
-                      setTurnWeek(val);
+                      const val = e.target.value.replace(/[^0-9]/g, '');
+                      setSerialNumberStr(val);
+                      if (val) setTurnWeek(parseInt(val, 10));
                     }}
+                    onFocus={(e) => e.target.select()}
                     style={{
                       width: '100%',
                       padding: '7px 10px',

@@ -46,13 +46,19 @@ export const RdSettlementModal: React.FC<RdSettlementModalProps> = ({
     return Math.round(mat.interest * ratio);
   };
 
-  const [interestRate, setInterestRate] = useState<number>(account.interest_rate || 0);
+  const [interestRateStr, setInterestRateStr] = useState<string>(
+    account.interest_rate ? String(account.interest_rate) : '0'
+  );
+  const interestRate = parseFloat(interestRateStr) || 0;
+
   const [interestAmount, setInterestAmount] = useState<number>(
     existingSettlement?.total_interest_paid ?? computeInterestForRate(account.interest_rate || 0)
   );
-  const [penaltyDeducted, setPenaltyDeducted] = useState<number>(
-    existingSettlement?.penalty_deducted ?? 0
+  const [penaltyStr, setPenaltyStr] = useState<string>(
+    existingSettlement?.penalty_deducted ? String(existingSettlement.penalty_deducted) : ''
   );
+  const penaltyDeducted = parseFloat(penaltyStr) || 0;
+
   const [paymentMode, setPaymentMode] = useState<RdPaymentMode>(
     existingSettlement?.payment_mode || 'Cash'
   );
@@ -191,9 +197,9 @@ export const RdSettlementModal: React.FC<RdSettlementModalProps> = ({
                 onClick={() => {
                   setSettlementType('maturity');
                   const r = account.interest_rate || 0;
-                  setInterestRate(r);
+                  setInterestRateStr(String(r));
                   setInterestAmount(computeInterestForRate(r));
-                  setPenaltyDeducted(0);
+                  setPenaltyStr('');
                 }}
                 style={{
                   flex: 1,
@@ -305,7 +311,7 @@ export const RdSettlementModal: React.FC<RdSettlementModalProps> = ({
                       key={r}
                       type="button"
                       onClick={() => {
-                        setInterestRate(r);
+                        setInterestRateStr(String(r));
                         setInterestAmount(computeInterestForRate(r));
                       }}
                       style={{
@@ -328,16 +334,20 @@ export const RdSettlementModal: React.FC<RdSettlementModalProps> = ({
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                   <input
-                    type="number"
-                    step="0.1"
-                    min="0"
-                    max="100"
-                    value={interestRate}
+                    type="text"
+                    inputMode="decimal"
+                    pattern="[0-9.]*"
+                    autoComplete="off"
+                    value={interestRateStr}
                     onChange={(e) => {
-                      const r = parseFloat(e.target.value) || 0;
-                      setInterestRate(r);
+                      const clean = e.target.value.replace(/[^0-9.]/g, '');
+                      const parts = clean.split('.');
+                      const sanitized = parts.length > 2 ? parts[0] + '.' + parts.slice(1).join('') : clean;
+                      setInterestRateStr(sanitized);
+                      const r = parseFloat(sanitized) || 0;
                       setInterestAmount(computeInterestForRate(r));
                     }}
+                    onFocus={(e) => e.target.select()}
                     style={{
                       width: '75px',
                       padding: '4px 6px',
@@ -367,11 +377,18 @@ export const RdSettlementModal: React.FC<RdSettlementModalProps> = ({
               <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                 <span>₹</span>
                 <input
-                  type="number"
-                  min="0"
-                  step="any"
-                  value={penaltyDeducted}
-                  onChange={(e) => setPenaltyDeducted(parseFloat(e.target.value) || 0)}
+                  type="text"
+                  inputMode="decimal"
+                  pattern="[0-9.]*"
+                  autoComplete="off"
+                  placeholder="0"
+                  value={penaltyStr}
+                  onChange={(e) => {
+                    const clean = e.target.value.replace(/[^0-9.]/g, '');
+                    const parts = clean.split('.');
+                    setPenaltyStr(parts.length > 2 ? parts[0] + '.' + parts.slice(1).join('') : clean);
+                  }}
+                  onFocus={(e) => e.target.select()}
                   style={{
                     width: '110px',
                     padding: '4px 6px',

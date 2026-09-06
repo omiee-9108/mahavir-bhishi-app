@@ -98,9 +98,10 @@ export const RdQuickEntryModal: React.FC<RdQuickEntryModalProps> = ({
       } catch (e) {}
 
       if (existing) {
+        const amt = Number(existing.amount_paid || 0);
         initialMap[acc.id] = {
-          amount: Number(existing.amount_paid || 0),
-          amountText: existing.amount_paid > 0 ? existing.amount_paid.toString() : '0',
+          amount: amt,
+          amountText: amt > 0 ? String(amt) : '',
           status: existing.status || 'unpaid',
           paidDate: existing.paid_date || collectionDate,
           mode: existing.mode || 'Cash',
@@ -109,7 +110,7 @@ export const RdQuickEntryModal: React.FC<RdQuickEntryModalProps> = ({
       } else {
         initialMap[acc.id] = {
           amount: 0,
-          amountText: '0',
+          amountText: '',
           status: 'unpaid',
           paidDate: collectionDate,
           mode: 'Cash',
@@ -122,9 +123,12 @@ export const RdQuickEntryModal: React.FC<RdQuickEntryModalProps> = ({
   }, [isOpen, currentMonth, sortedAccounts]);
 
   // Update a single account's amount
-  const handleAmountChange = (accountId: string, valueStr: string) => {
+  const handleAmountChange = (accountId: string, rawVal: string) => {
     const acc = sortedAccounts.find((a) => a.id === accountId);
     const target = acc ? acc.monthly_amount : 0;
+    const clean = rawVal.replace(/[^0-9.]/g, '');
+    const parts = clean.split('.');
+    const valueStr = parts.length > 2 ? parts[0] + '.' + parts.slice(1).join('') : clean;
     const num = parseFloat(valueStr);
     const validNum = isNaN(num) || num < 0 ? 0 : num;
 
@@ -163,7 +167,7 @@ export const RdQuickEntryModal: React.FC<RdQuickEntryModalProps> = ({
           remarks: '',
         }),
         amount: acc.monthly_amount,
-        amountText: acc.monthly_amount.toString(),
+        amountText: acc.monthly_amount > 0 ? String(acc.monthly_amount) : '',
         status: 'paid',
       },
     }));
@@ -180,7 +184,7 @@ export const RdQuickEntryModal: React.FC<RdQuickEntryModalProps> = ({
           remarks: '',
         }),
         amount: 0,
-        amountText: '0',
+        amountText: '',
         status: 'unpaid',
       },
     }));
@@ -707,17 +711,22 @@ export const RdQuickEntryModal: React.FC<RdQuickEntryModalProps> = ({
             {/* Custom Amount Fill */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '3px' }}>
               <input
-                type="number"
-                min="0"
-                step="100"
+                type="text"
+                inputMode="decimal"
+                pattern="[0-9.]*"
+                autoComplete="off"
                 placeholder="₹ Amount"
                 value={customFillAmount}
-                onChange={(e) => setCustomFillAmount(e.target.value)}
+                onChange={(e) => {
+                  const clean = e.target.value.replace(/[^0-9.]/g, '');
+                  const parts = clean.split('.');
+                  setCustomFillAmount(parts.length > 2 ? parts[0] + '.' + parts.slice(1).join('') : clean);
+                }}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') handleApplyCustomFill();
                 }}
                 style={{
-                  width: '80px',
+                  width: '85px',
                   padding: '4px 6px',
                   border: '1px solid #CBD5E1',
                   borderRadius: '3px',
@@ -852,11 +861,13 @@ export const RdQuickEntryModal: React.FC<RdQuickEntryModalProps> = ({
                             </span>
                             <input
                               ref={(el) => { inputRefs.current[acc.id] = el; }}
-                              type="number"
-                              min="0"
-                              step="any"
+                              type="text"
+                              inputMode="decimal"
+                              pattern="[0-9.]*"
+                              autoComplete="off"
+                              placeholder="0"
                               disabled={isSaving}
-                              value={row.amountText ?? '0'}
+                              value={row.amountText !== undefined ? row.amountText : (row.amount > 0 ? String(row.amount) : '')}
                               onChange={(e) => handleAmountChange(acc.id, e.target.value)}
                               onKeyDown={(e) => handleKeyDown(e, index)}
                               onFocus={(e) => e.target.select()}
