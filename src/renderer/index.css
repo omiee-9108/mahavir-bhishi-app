@@ -1,0 +1,390 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+:root {
+  /* Surface Tokens (Low-fatigue off-white neutral workspace) */
+  --bg-app: #F1F4F8;
+  --bg-surface: #FFFFFF;
+  --bg-surface-subtle: #F8FAFC;
+  --bg-surface-hover: #EDF2F7;
+  --bg-frozen-header: #E9ECEF;
+  --bg-frozen-column: #F8FAFC;
+  --bg-totals: #E2E8F0;
+  
+  /* Hairline Border Tokens */
+  --border-divider: #CBD5E1;
+  --border-subtle: #E2E8F0;
+  --border-focus: #1E40AF;
+
+  /* Typography Colors */
+  --text-primary: #1E293B;       /* Deep slate: maximum contrast without black eye-strain */
+  --text-secondary: #475569;     /* Slate 600 for column headers & descriptors */
+  --text-muted: #64748B;         /* Slate 500 for helper notes */
+  --text-disabled: #94A3B8;
+
+  /* Primary Accent: Institutional Banker Blue (Non-trendy, authoritative) */
+  --accent-primary: #1E40AF;     /* Blue 800: calm, formal action color */
+  --accent-hover: #1E3A8A;       /* Blue 900 */
+  --accent-tint: #EFF6FF;        /* Light active background */
+
+  /* Desaturated Status Tokens (Paired with glyphs/labels for colorblind safety) */
+  /* Paid: Calibrated Sage / Forest Green */
+  --status-paid-bg: #ECFDF5;
+  --status-paid-text: #166534;
+  --status-paid-border: #A7F3D0;
+
+  /* Partial: Balanced Warm Ochre / Amber */
+  --status-partial-bg: #FFFBEB;
+  --status-partial-text: #92400E;
+  --status-partial-border: #FDE68A;
+
+  /* Unpaid: Muted Rust / Brick Red (Not neon panic red) */
+  --status-unpaid-bg: #FEF2F2;
+  --status-unpaid-text: #991B1B;
+  --status-unpaid-border: #FECACA;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  width: 100%;
+  max-height: 100vh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  line-height: 1.45;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Tabular Numerals for Numerical Scan-ability */
+.font-mono,
+.tabular-numbers {
+  font-family: 'JetBrains Mono', 'Segoe UI Mono', monospace;
+  font-feature-settings: 'tnum' 1, 'cv02' 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-surface-subtle);
+}
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+/* Register Table Grid Architecture */
+.register-container {
+  overflow: auto;
+  position: relative;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-divider);
+  border-radius: 4px;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.register-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: max-content;
+  min-width: 100%;
+  font-size: 13px;
+  background: var(--bg-surface);
+}
+
+.register-table th,
+.register-table td {
+  border-right: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 6px 10px;
+  white-space: nowrap;
+}
+
+/* Sticky Header Row */
+.register-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--bg-frozen-header);
+  color: var(--text-secondary);
+  font-weight: 600;
+  font-size: 12px;
+  z-index: 10;
+  text-align: center;
+  border-bottom: 2px solid var(--border-divider);
+}
+
+/* Sticky First & Second Columns (Sr. No. and Member Name) */
+.sticky-col-1 {
+  position: sticky;
+  left: 0;
+  z-index: 5;
+  background: var(--bg-frozen-column) !important;
+  min-width: 60px;
+  width: 60px;
+  text-align: center;
+  border-right: 1px solid var(--border-divider) !important;
+}
+
+.sticky-col-2 {
+  position: sticky;
+  left: 60px;
+  z-index: 5;
+  background: var(--bg-frozen-column) !important;
+  min-width: 180px;
+  max-width: 220px;
+  text-align: left;
+  border-right: 2px solid var(--border-divider) !important;
+}
+
+/* Sticky Intersection (Corner Header) */
+.register-table thead th.sticky-col-1,
+.register-table thead th.sticky-col-2 {
+  z-index: 20;
+  background: #DFE3E8 !important;
+  border-bottom: 2px solid var(--border-divider);
+}
+
+/* Totals Row */
+.register-table tfoot td {
+  position: sticky;
+  bottom: 0;
+  background: var(--bg-totals) !important;
+  color: var(--text-primary);
+  font-weight: 700;
+  z-index: 10;
+  border-top: 2px solid var(--border-divider);
+  border-bottom: 1px solid var(--border-divider);
+}
+
+.register-table tfoot td.sticky-col-1,
+.register-table tfoot td.sticky-col-2 {
+  z-index: 20;
+  background: #D7DCE3 !important;
+}
+
+/* Cell Interactive States */
+.reg-cell {
+  cursor: pointer;
+  text-align: right;
+  transition: background 0.08s ease;
+  min-width: 90px;
+  height: 38px;
+  background: var(--bg-surface);
+}
+
+.reg-cell:hover {
+  background: var(--bg-surface-hover) !important;
+}
+
+.reg-cell:focus,
+.reg-cell.active-selection {
+  outline: 2px solid var(--border-focus);
+  outline-offset: -2px;
+}
+
+/* Status Badges with Accessible Tints & Subtle Borders */
+.badge-paid {
+  background-color: var(--status-paid-bg);
+  color: var(--status-paid-text);
+  border: 1px solid var(--status-paid-border);
+}
+
+.badge-partial {
+  background-color: var(--status-partial-bg);
+  color: var(--status-partial-text);
+  border: 1px solid var(--status-partial-border);
+}
+
+.badge-unpaid {
+  background-color: var(--status-unpaid-bg);
+  color: var(--status-unpaid-text);
+  border: 1px solid var(--status-unpaid-border);
+}
+
+/* Form Controls & Inputs */
+input[type="text"],
+input[type="number"],
+input[type="tel"],
+input[type="date"],
+select,
+textarea {
+  background-color: #FFFFFF;
+  border: 1px solid var(--border-divider);
+  border-radius: 4px;
+  color: var(--text-primary);
+  font-size: 13px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 2px rgba(30, 64, 175, 0.15);
+}
+
+/* Modal Overlay & Card */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+  animation: fadeIn 0.12s ease-out;
+}
+
+.modal-content {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-divider);
+  border-radius: 6px;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+  width: 100%;
+  max-width: 520px;
+  max-height: 90vh;
+  overflow-y: auto;
+  color: var(--text-primary);
+  animation: slideUp 0.12s ease-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { transform: translateY(6px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* Primary Action Buttons */
+.btn-primary {
+  background-color: var(--accent-primary);
+  color: #FFFFFF;
+  border: 1px solid #1E3A8A;
+  border-radius: 4px;
+  font-weight: 600;
+  font-size: 13px;
+  padding: 7px 14px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background-color 0.12s;
+}
+
+.btn-primary:hover {
+  background-color: var(--accent-hover);
+}
+
+.btn-secondary {
+  background-color: #FFFFFF;
+  color: var(--text-primary);
+  border: 1px solid var(--border-divider);
+  border-radius: 4px;
+  font-weight: 500;
+  font-size: 13px;
+  padding: 7px 14px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background-color 0.12s;
+}
+
+.btn-secondary:hover {
+  background-color: var(--bg-surface-hover);
+}
+
+/* Clean Physical Print Stylesheet */
+@media print {
+  body {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+    font-size: 9pt;
+  }
+
+  .no-print,
+  .modal-overlay,
+  button,
+  nav,
+  header {
+    display: none !important;
+  }
+
+  .register-container {
+    max-height: none !important;
+    overflow: visible !important;
+    border: 1px solid #64748B !important;
+    box-shadow: none !important;
+    background: #FFFFFF !important;
+  }
+
+  .register-table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+  }
+
+  .register-table th,
+  .register-table td {
+    border: 1px solid #94A3B8 !important;
+    color: #000000 !important;
+    background: #FFFFFF !important;
+    padding: 4px 6px !important;
+  }
+
+  .register-table thead th {
+    background: #F1F5F9 !important;
+    color: #000000 !important;
+    font-weight: bold !important;
+  }
+
+  .register-table tfoot td {
+    background: #E2E8F0 !important;
+    font-weight: bold !important;
+  }
+
+  .badge-paid, .badge-partial, .badge-unpaid {
+    border: none !important;
+    background: transparent !important;
+    color: #000000 !important;
+    font-weight: 600 !important;
+  }
+
+  .print-header {
+    display: block !important;
+    margin-bottom: 14px;
+    text-align: center;
+  }
+}
+
+.print-header {
+  display: none;
+}

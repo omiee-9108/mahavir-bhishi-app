@@ -1,0 +1,28 @@
+# Node & dependencies
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Build and distribution output
+dist/
+dist-electron/
+release/
+build/
+exports/
+
+# Local database & auto-backups (client data remains private)
+*.db
+*.db-journal
+*.db.tmp*
+*.corrupted*
+backups/
+
+# OS specific files
+.DS_Store
+Thumbs.db
+*.log
+
+# IDE files
+.vscode/
+.idea/

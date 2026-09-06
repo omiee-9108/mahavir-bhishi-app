@@ -1,0 +1,33 @@
+{
+  appId: 'com.mahavir.bhishi',
+  productName: 'Mahavir Bhishi',
+  directories: {
+    output: 'release',
+    buildResources: 'build'
+  },
+  files: [
+    'dist/**/*',
+    'dist-electron/**/*',
+    'node_modules/sql.js/dist/sql-wasm.wasm',
+    'package.json'
+  ],
+  win: {
+    target: [
+      {
+        target: 'nsis',
+        arch: ['x64']
+      },
+      {
+        target: 'portable',
+        arch: ['x64']
+      }
+    ]
+  },
+  nsis: {
+    oneClick: false,
+    allowToChangeInstallationDirectory: true,
+    createDesktopShortcut: true,
+    createStartMenuShortcut: true,
+    shortcutName: 'Mahavir Bhishi'
+  }
+}
