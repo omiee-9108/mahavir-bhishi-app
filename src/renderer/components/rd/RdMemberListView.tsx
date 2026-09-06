@@ -8,6 +8,7 @@ import {
   Coins,
   BookOpen,
   Edit2,
+  Trash2,
   CheckCircle2,
   AlertCircle,
   Bell,
@@ -44,6 +45,7 @@ interface RdMemberListViewProps {
   onOpenEditAccount: (account: RdAccount) => void;
   onOpenCreateAccount: () => void;
   onOpenQuickEntry: () => void;
+  onDeleteAccount: (id: string) => Promise<any>;
 }
 
 export const RdMemberListView: React.FC<RdMemberListViewProps> = ({
@@ -58,6 +60,7 @@ export const RdMemberListView: React.FC<RdMemberListViewProps> = ({
   onOpenEditAccount,
   onOpenCreateAccount,
   onOpenQuickEntry,
+  onDeleteAccount,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterMode, setFilterMode] = useState<'all' | 'due7' | 'active' | 'settled'>('all');
@@ -517,24 +520,61 @@ export const RdMemberListView: React.FC<RdMemberListViewProps> = ({
                         {acc.account_number}
                       </span>
 
-                      {/* Maturity Status Badge */}
-                      <span
-                        style={{
-                          fontSize: '10px',
-                          fontWeight: 700,
-                          color: mat.badgeColor,
-                          background: mat.badgeBg,
-                          border: `1px solid ${mat.badgeBorder}`,
-                          padding: '2px 6px',
-                          borderRadius: '4px',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '3px',
-                        }}
-                      >
-                        {mat.isDueInOneWeek && <Bell size={10} />}
-                        {mat.badgeLabel}
-                      </span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        {/* Maturity Status Badge */}
+                        <span
+                          style={{
+                            fontSize: '10px',
+                            fontWeight: 700,
+                            color: mat.badgeColor,
+                            background: mat.badgeBg,
+                            border: `1px solid ${mat.badgeBorder}`,
+                            padding: '2px 6px',
+                            borderRadius: '4px',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '3px',
+                          }}
+                        >
+                          {mat.isDueInOneWeek && <Bell size={10} />}
+                          {mat.badgeLabel}
+                        </span>
+
+                        {/* Quick Delete Button */}
+                        <button
+                          type="button"
+                          onClick={async (e) => {
+                            e.stopPropagation();
+                            if (
+                              window.confirm(
+                                `Delete member "${acc.member_name}" (${acc.account_number})?\n\nAll recorded installments for this member will also be deleted.`
+                              )
+                            ) {
+                              try {
+                                await onDeleteAccount(acc.id);
+                              } catch (err: any) {
+                                alert('Failed to delete member: ' + (err?.message || err));
+                              }
+                            }
+                          }}
+                          style={{
+                            background: 'transparent',
+                            border: 'none',
+                            color: '#94A3B8',
+                            cursor: 'pointer',
+                            padding: '2px 4px',
+                            borderRadius: '3px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            transition: 'color 0.15s ease',
+                          }}
+                          onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.color = '#DC2626')}
+                          onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.color = '#94A3B8')}
+                          title={`Delete ${acc.member_name}`}
+                        >
+                          <Trash2 size={12} />
+                        </button>
+                      </div>
                     </div>
 
                     {/* Member Name */}
@@ -742,6 +782,38 @@ export const RdMemberListView: React.FC<RdMemberListViewProps> = ({
                       title="Edit Account Details"
                     >
                       <Edit2 size={13} /> Edit
+                    </button>
+
+                    <button
+                      onClick={async () => {
+                        if (
+                          window.confirm(
+                            `Are you sure you want to delete member account "${selectedAccount.member_name}" (${selectedAccount.account_number})?\n\nAll installments and records for this member will be permanently deleted.`
+                          )
+                        ) {
+                          try {
+                            await onDeleteAccount(selectedAccount.id);
+                          } catch (err: any) {
+                            alert('Failed to delete member: ' + (err?.message || err));
+                          }
+                        }
+                      }}
+                      style={{
+                        background: '#FEF2F2',
+                        border: '1px solid #FECACA',
+                        borderRadius: '4px',
+                        padding: '7px 10px',
+                        fontSize: '12px',
+                        color: '#DC2626',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                      }}
+                      title="Delete Member Account"
+                    >
+                      <Trash2 size={13} /> Delete
                     </button>
                   </div>
                 </div>

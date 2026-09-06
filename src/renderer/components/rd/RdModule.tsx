@@ -409,6 +409,7 @@ export const RdModule: React.FC = () => {
               setIsAccountModalOpen(true);
             }}
             onOpenQuickEntry={() => setIsQuickEntryOpen(true)}
+            onDeleteAccount={deleteRdAccount}
           />
         )}
 
