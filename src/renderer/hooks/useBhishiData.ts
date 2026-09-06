@@ -38,10 +38,17 @@ export function useBhishiData() {
   const loadSchemes = useCallback(async () => {
     try {
       setLoading(true);
-      if (isElectron) {
-        const list = await window.electronAPI!.getSchemes();
-        setSchemes(list);
-        if (list.length > 0) {
+      if (isElectron && window.electronAPI) {
+        const fetchPromise = window.electronAPI.getSchemes();
+        const timeoutPromise = new Promise<Scheme[]>((resolve) =>
+          setTimeout(() => {
+            console.warn('Database scheme fetch timed out, falling back gracefully.');
+            resolve([]);
+          }, 2000)
+        );
+        const list = await Promise.race([fetchPromise, timeoutPromise]);
+        setSchemes(list || []);
+        if (list && list.length > 0) {
           setActiveSchemeId(prev => prev || list[0].id);
         }
       } else {
@@ -52,6 +59,7 @@ export function useBhishiData() {
         }
       }
     } catch (err: any) {
+      console.error('Error loading schemes:', err);
       setError(err.message || 'Failed to load schemes');
     } finally {
       setLoading(false);

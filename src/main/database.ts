@@ -36,25 +36,45 @@ export function getDedicatedBackupDir(): string {
   try {
     if (app && typeof app.getPath === 'function') {
       dedicatedBackupDir = path.join(app.getPath('documents'), 'MahavirBhishi_Backups');
+      if (!fs.existsSync(dedicatedBackupDir)) {
+        fs.mkdirSync(dedicatedBackupDir, { recursive: true });
+      }
+      return dedicatedBackupDir;
     }
   } catch (e) {
-    // fallback
+    // If Documents folder access is denied (e.g. OneDrive / Windows Protected Folder), fallback to userData
   }
+  try {
+    if (app && typeof app.getPath === 'function') {
+      dedicatedBackupDir = path.join(app.getPath('userData'), 'dedicated_backups');
+    }
+  } catch (e) {}
   if (!dedicatedBackupDir) {
     dedicatedBackupDir = path.resolve(__dirname, '../../backups/dedicated_auto_backups');
   }
-  if (!fs.existsSync(dedicatedBackupDir)) {
-    fs.mkdirSync(dedicatedBackupDir, { recursive: true });
-  }
+  try {
+    if (!fs.existsSync(dedicatedBackupDir)) {
+      fs.mkdirSync(dedicatedBackupDir, { recursive: true });
+    }
+  } catch (e) {}
   return dedicatedBackupDir;
 }
 
 export function getSecondaryBackupDir(): string {
   if (secondaryBackupDir) return secondaryBackupDir;
-  secondaryBackupDir = path.resolve(__dirname, '../../backups/auto_backups');
-  if (!fs.existsSync(secondaryBackupDir)) {
-    fs.mkdirSync(secondaryBackupDir, { recursive: true });
+  try {
+    if (app && typeof app.getPath === 'function') {
+      secondaryBackupDir = path.join(app.getPath('userData'), 'auto_backups');
+    }
+  } catch (e) {}
+  if (!secondaryBackupDir) {
+    secondaryBackupDir = path.resolve(__dirname, '../../backups/auto_backups');
   }
+  try {
+    if (!fs.existsSync(secondaryBackupDir)) {
+      fs.mkdirSync(secondaryBackupDir, { recursive: true });
+    }
+  } catch (e) {}
   return secondaryBackupDir;
 }
 
@@ -280,25 +300,40 @@ export function getAutoBackupStatus() {
 export async function initDatabase(): Promise<void> {
   const dbPath = getDbPath();
   
-  // Locate wasm file
+  // Locate wasm file with prioritized local and unpacked paths
   let wasmBinary: ArrayBuffer | undefined;
   const possibleWasmPaths = [
-    path.join(__dirname, '../../node_modules/sql.js/dist/sql-wasm.wasm'),
-    path.join(process.resourcesPath || '', 'node_modules/sql.js/dist/sql-wasm.wasm'),
+    path.join(__dirname, 'sql-wasm.wasm'),
+    path.join(__dirname, '../sql-wasm.wasm'),
     path.join(process.resourcesPath || '', 'sql-wasm.wasm'),
+    path.join(process.resourcesPath || '', 'app.asar.unpacked/node_modules/sql.js/dist/sql-wasm.wasm'),
+    path.join(process.resourcesPath || '', 'node_modules/sql.js/dist/sql-wasm.wasm'),
+    path.join(__dirname, '../../node_modules/sql.js/dist/sql-wasm.wasm'),
+    path.join(__dirname, '../../dist/sql-wasm.wasm'),
     path.join(app ? app.getAppPath() : '', 'node_modules/sql.js/dist/sql-wasm.wasm'),
+    path.join(app ? app.getAppPath() : '', 'dist/sql-wasm.wasm'),
+    path.join(app ? app.getAppPath() : '', 'sql-wasm.wasm'),
   ];
 
   for (const p of possibleWasmPaths) {
     if (fs.existsSync(p)) {
-      const fileBuf = fs.readFileSync(p);
-      wasmBinary = fileBuf.buffer.slice(fileBuf.byteOffset, fileBuf.byteOffset + fileBuf.byteLength) as ArrayBuffer;
-      break;
+      try {
+        const fileBuf = fs.readFileSync(p);
+        wasmBinary = fileBuf.buffer.slice(fileBuf.byteOffset, fileBuf.byteOffset + fileBuf.byteLength) as ArrayBuffer;
+        break;
+      } catch (readErr) {
+        console.warn('Notice: Could not read wasm binary from candidate', p, readErr);
+      }
     }
   }
 
   const SQL = await initSqlJs({
-    locateFile: (file: string) => path.join(__dirname, '../../node_modules/sql.js/dist', file),
+    locateFile: (file: string) => {
+      for (const p of possibleWasmPaths) {
+        if (fs.existsSync(p)) return p;
+      }
+      return path.join(__dirname, file);
+    },
     wasmBinary,
   });
 
@@ -369,7 +404,14 @@ export async function initDatabase(): Promise<void> {
   }
 
   createTables();
-  saveDbToDisk('Database initialized');
+  if (db && !fs.existsSync(dbPath)) {
+    try {
+      const data = db.export();
+      writeAtomicFileSync(dbPath, Buffer.from(data));
+    } catch (e) {
+      console.warn('Initial db write notice:', e);
+    }
+  }
 }
 
 function createTables(): void {

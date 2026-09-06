@@ -88,14 +88,38 @@ export const App: React.FC = () => {
       : 'Mahavir Bhishi - Offline Digital Ledger';
   }, [currentModule]);
 
-  if (loading) {
+  const [forceReady, setForceReady] = useState(false);
+
+  useEffect(() => {
+    // Failsafe: never trap the user on loading screen for more than 2 seconds
+    const timer = setTimeout(() => setForceReady(true), 2000);
+    return () => clearTimeout(timer);
+  }, []);
+
+  if (loading && !forceReady) {
     return (
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: '#F1F4F8', color: '#64748B' }}>
-        <div style={{ textAlign: 'center' }}>
+        <div style={{ textAlign: 'center', maxWidth: '360px', padding: '20px' }}>
           <div style={{ fontSize: '16px', fontWeight: 700, color: '#1E293B', marginBottom: '6px' }}>
             Loading Mahavir Financial Ledger...
           </div>
-          <div style={{ fontSize: '12px' }}>Opening local SQLite database...</div>
+          <div style={{ fontSize: '12px', marginBottom: '16px' }}>Opening local SQLite database...</div>
+          <button
+            onClick={() => setForceReady(true)}
+            style={{
+              padding: '6px 14px',
+              fontSize: '11px',
+              fontWeight: 600,
+              background: '#FFFFFF',
+              border: '1px solid #CBD5E1',
+              borderRadius: '4px',
+              color: '#1E40AF',
+              cursor: 'pointer',
+              boxShadow: '0 1px 3px rgba(0,0,0,0.06)'
+            }}
+          >
+            Enter Ledger Instantly
+          </button>
         </div>
       </div>
     );

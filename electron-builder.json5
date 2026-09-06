@@ -11,6 +11,16 @@
     'node_modules/sql.js/dist/sql-wasm.wasm',
     'package.json'
   ],
+  asarUnpack: [
+    '**/node_modules/sql.js/dist/sql-wasm.wasm',
+    '**/sql-wasm.wasm'
+  ],
+  extraResources: [
+    {
+      from: 'node_modules/sql.js/dist/sql-wasm.wasm',
+      to: 'sql-wasm.wasm'
+    }
+  ],
   win: {
     target: [
       {

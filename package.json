@@ -1,12 +1,12 @@
 {
   "name": "mahavir-bhishi",
   "productName": "Mahavir Bhishi",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Mahavir Bhishi - Offline Digital Savings Register",
   "main": "dist-electron/main/index.js",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build && tsc -p tsconfig.electron.json",
+    "build": "tsc && vite build && tsc -p tsconfig.electron.json && node -e \"fs.copyFileSync('node_modules/sql.js/dist/sql-wasm.wasm', 'dist/sql-wasm.wasm'); fs.copyFileSync('node_modules/sql.js/dist/sql-wasm.wasm', 'dist-electron/main/sql-wasm.wasm')\"",
     "electron:dev": "concurrently -k \"vite\" \"wait-on tcp:5173 && tsc -p tsconfig.electron.json -w\" \"wait-on tcp:5173 && wait-on dist-electron/main/index.js && electron .\"",
     "start": "electron .",
     "dist:win": "npm run build && electron-builder --win",

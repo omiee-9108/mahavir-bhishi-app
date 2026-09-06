@@ -42,8 +42,12 @@ async function createWindow(): Promise<void> {
 }
 
 app.whenReady().then(async () => {
-  await initDatabase();
   registerIpcHandlers();
+  try {
+    await initDatabase();
+  } catch (err) {
+    console.error('Fatal error initializing database:', err);
+  }
   createWindow();
 
   app.on('activate', () => {
