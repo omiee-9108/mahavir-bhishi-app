@@ -73,6 +73,7 @@ export const RdPassbookModal: React.FC<RdPassbookModalProps> = ({
 
   return (
     <div
+      className="modal-overlay printable-modal"
       style={{
         position: 'fixed',
         top: 0,

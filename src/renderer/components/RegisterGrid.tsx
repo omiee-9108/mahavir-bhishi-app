@@ -12,7 +12,9 @@ import {
   Zap,
   Phone,
   Calendar,
+  Printer,
 } from 'lucide-react';
+import { PrintRegisterModal, PrintSectionOption } from './PrintRegisterModal';
 
 interface RegisterRowProps {
   member: Member;
@@ -196,6 +198,8 @@ interface RegisterGridProps {
   onFillWeekStandard: (weekNumber: number) => Promise<any>;
   onOpenPayoutForMember: (member: Member) => void;
   payoutMap: Map<string, any>;
+  isPrintModalOpen?: boolean;
+  onClosePrintModal?: () => void;
 }
 
 export const RegisterGrid: React.FC<RegisterGridProps> = ({
@@ -216,6 +220,8 @@ export const RegisterGrid: React.FC<RegisterGridProps> = ({
   onFillWeekStandard,
   onOpenPayoutForMember,
   payoutMap,
+  isPrintModalOpen,
+  onClosePrintModal,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [activeCell, setActiveCell] = useState<{ member: Member; weekNumber: number } | null>(null);
@@ -224,6 +230,24 @@ export const RegisterGrid: React.FC<RegisterGridProps> = ({
   const [quickEntryWeek, setQuickEntryWeek] = useState<number>(1);
   const [weekDateModalOpen, setWeekDateModalOpen] = useState(false);
   const [targetWeekForDate, setTargetWeekForDate] = useState<number | null>(null);
+
+  // Print Register & Landscape PDF States
+  const [localPrintModalOpen, setLocalPrintModalOpen] = useState(false);
+  const [printSection, setPrintSection] = useState<PrintSectionOption>('all');
+  const isPrintOpen = isPrintModalOpen !== undefined ? isPrintModalOpen : localPrintModalOpen;
+
+  const handleClosePrint = () => {
+    if (onClosePrintModal) onClosePrintModal();
+    setLocalPrintModalOpen(false);
+  };
+
+  const handleConfirmPrint = (section: PrintSectionOption) => {
+    setPrintSection(section);
+    handleClosePrint();
+    setTimeout(() => {
+      window.print();
+    }, 150);
+  };
 
   // Filter members based on search
   const filteredMembers = useMemo(() => {
@@ -243,6 +267,22 @@ export const RegisterGrid: React.FC<RegisterGridProps> = ({
     return Array.from({ length: scheme.total_weeks }, (_, i) => i + 1);
   }, [scheme.total_weeks]);
 
+  // 13-week chunks for optimal A4 Landscape printing
+  const CHUNK_SIZE = 13;
+  const weekChunks = useMemo(() => {
+    const chunks: { index: number; weeks: number[]; startWk: number; endWk: number }[] = [];
+    for (let i = 0; i < weeks.length; i += CHUNK_SIZE) {
+      const slice = weeks.slice(i, i + CHUNK_SIZE);
+      chunks.push({
+        index: Math.floor(i / CHUNK_SIZE),
+        weeks: slice,
+        startWk: slice[0],
+        endWk: slice[slice.length - 1],
+      });
+    }
+    return chunks;
+  }, [weeks]);
+
   const currentContrib = useMemo(() => {
     if (!activeCell) return undefined;
     return contributionMatrix.get(`${activeCell.member.id}_${activeCell.weekNumber}`);
@@ -259,14 +299,6 @@ export const RegisterGrid: React.FC<RegisterGridProps> = ({
 
   return (
     <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', padding: '10px 18px', overflow: 'hidden', height: '100%' }}>
-      {/* Print Header (Only visible on paper print) */}
-      <div className="print-header">
-        <h1 style={{ fontSize: '18px', fontWeight: 'bold' }}>{scheme.name} - WEEKLY CONTRIBUTIONS REGISTER</h1>
-        <p style={{ fontSize: '11px', color: '#475569' }}>
-          Cycle: {scheme.total_weeks} Weeks | Members: {members.length} | Start: {scheme.start_date}
-        </p>
-      </div>
-
       {/* Control Bar: Search, Stats, Legend */}
       <div className="no-print" style={{ flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px', gap: '14px', flexWrap: 'wrap' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -334,6 +366,15 @@ export const RegisterGrid: React.FC<RegisterGridProps> = ({
               title="Rapid week-by-week contribution recording"
             >
               <Zap size={13} color="#FDE047" /> Quick Entry
+            </button>
+
+            <button
+              onClick={() => setLocalPrintModalOpen(true)}
+              className="btn-secondary"
+              style={{ fontSize: '11px', padding: '4px 9px', display: 'flex', alignItems: 'center', gap: '5px' }}
+              title="Print or Export PDF in Landscape without any column cutoff"
+            >
+              <Printer size={12} color="#1E40AF" /> Print Register / PDF
             </button>
           </div>
         </div>
@@ -502,6 +543,248 @@ export const RegisterGrid: React.FC<RegisterGridProps> = ({
           </tfoot>
         </table>
       </div>
+
+      {/* PRINT-ONLY CONTAINER: Formatted for Landscape Multi-Page Printing with no wrapping/cutoff */}
+      <div className="print-only">
+        {/* Render Chunked Weekly Tables */}
+        {weekChunks
+          .filter((chunk) => printSection === 'all' || printSection === chunk.index)
+          .map((chunk) => {
+            const isLastChunk = chunk.index === weekChunks.length - 1;
+            return (
+              <div key={chunk.index} className="print-section">
+                <div className="print-header-banner">
+                  <h1 className="print-header-title">
+                    {scheme.name} — WEEKLY CONTRIBUTIONS REGISTER
+                  </h1>
+                  <div className="print-header-meta">
+                    <strong>Quarter {chunk.index + 1} (Weeks {chunk.startWk} to {chunk.endWk})</strong> • Members: {members.length} • Cycle: {scheme.total_weeks} Weeks • Start Date: {scheme.start_date}
+                  </div>
+                </div>
+
+                <table className="print-table">
+                  <thead>
+                    <tr>
+                      <th style={{ width: '32px' }}>Sr.</th>
+                      <th style={{ width: '130px', textAlign: 'left' }}>Member Name</th>
+                      {chunk.weeks.map((w) => (
+                        <th key={w} style={{ textAlign: 'center' }}>
+                          <div>Wk {w}</div>
+                          <div style={{ fontSize: '6.5pt', color: '#475569', fontWeight: 500 }}>
+                            {formatShortDate(getWeekDate(w))}
+                          </div>
+                        </th>
+                      ))}
+                      <th style={{ width: '65px', textAlign: 'right' }}>
+                        W{chunk.startWk}–{chunk.endWk}
+                      </th>
+                      {isLastChunk && (
+                        <>
+                          <th style={{ width: '70px', textAlign: 'right' }}>Total Paid</th>
+                          <th style={{ width: '65px', textAlign: 'right' }}>Balance</th>
+                          <th style={{ width: '75px', textAlign: 'center' }}>Pot Status</th>
+                        </>
+                      )}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {members.map((m) => {
+                      const weeklyRate = getMemberWeeklyExpected(m);
+                      let chunkTotal = 0;
+                      const memberTotal = rowTotals[m.id] || 0;
+                      const mExpected = memberExpectedTotals[m.id] || (scheme.total_weeks * weeklyRate);
+                      const balance = memberTotal - mExpected;
+                      const payout = payoutMap.get(m.id);
+
+                      return (
+                        <tr key={m.id}>
+                          <td style={{ textAlign: 'center', fontWeight: 700 }}>
+                            #{m.serial_number || m.turn_week}
+                          </td>
+                          <td style={{ textAlign: 'left' }}>
+                            <div style={{ fontWeight: 600, fontSize: '7.5pt' }}>{m.name}</div>
+                            <div style={{ fontSize: '6.5pt', color: '#475569' }}>
+                              ₹{weeklyRate}/wk {m.phone ? `• ${m.phone}` : ''}
+                            </div>
+                          </td>
+                          {chunk.weeks.map((w) => {
+                            const c = contributionMatrix.get(`${m.id}_${w}`);
+                            const amt = c ? c.amount_paid : 0;
+                            chunkTotal += amt;
+                            const status = c ? c.status : 'unpaid';
+
+                            let badgeClass = 'print-badge-unpaid';
+                            let icon = '—';
+                            if (amt > 0 && status === 'paid') {
+                              badgeClass = 'print-badge-paid';
+                              icon = '✓';
+                            } else if (amt > 0 && status === 'partial') {
+                              badgeClass = 'print-badge-partial';
+                              icon = '~';
+                            }
+
+                            return (
+                              <td key={w} style={{ textAlign: 'right' }}>
+                                <span className={badgeClass}>
+                                  {icon} {amt > 0 ? formatNumber(amt) : '0'}
+                                </span>
+                              </td>
+                            );
+                          })}
+                          <td style={{ textAlign: 'right', fontWeight: 700, color: '#166534' }}>
+                            {formatNumber(chunkTotal)}
+                          </td>
+                          {isLastChunk && (
+                            <>
+                              <td style={{ textAlign: 'right', fontWeight: 700 }}>
+                                {formatINR(memberTotal)}
+                              </td>
+                              <td style={{ textAlign: 'right', fontWeight: 600, color: balance < 0 ? '#991B1B' : '#64748B' }}>
+                                {balance < 0 ? `-${formatINR(Math.abs(balance))}` : '0'}
+                              </td>
+                              <td style={{ textAlign: 'center', fontSize: '6.5pt' }}>
+                                {payout ? (payout.status === 'given' ? `✓ Disbursed` : 'Pending') : '—'}
+                              </td>
+                            </>
+                          )}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <td style={{ textAlign: 'center' }}>TOTALS</td>
+                      <td>Weekly Collection</td>
+                      {chunk.weeks.map((w) => {
+                        const weekSum = colTotals[w] || 0;
+                        return (
+                          <td key={w} style={{ textAlign: 'right' }}>
+                            {weekSum > 0 ? formatNumber(weekSum) : '0'}
+                          </td>
+                        );
+                      })}
+                      <td style={{ textAlign: 'right', fontWeight: 700 }}>
+                        {formatNumber(
+                          chunk.weeks.reduce((acc, w) => acc + (colTotals[w] || 0), 0)
+                        )}
+                      </td>
+                      {isLastChunk && (
+                        <>
+                          <td style={{ textAlign: 'right', color: '#166534', fontWeight: 800 }}>
+                            {formatINR(grandTotal)}
+                          </td>
+                          <td style={{ textAlign: 'right', color: '#991B1B' }}>
+                            {formatINR(expectedGrandTotal - grandTotal)}
+                          </td>
+                          <td></td>
+                        </>
+                      )}
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            );
+          })}
+
+        {/* Master Member Summary & Balance Sheet */}
+        {(printSection === 'all' || printSection === 'summary') && (
+          <div className="print-section">
+            <div className="print-header-banner">
+              <h1 className="print-header-title">
+                {scheme.name} — MASTER MEMBER BALANCE & PAYOUT REGISTER
+              </h1>
+              <div className="print-header-meta">
+                Members: {members.length} • Cycle: {scheme.total_weeks} Weeks • Start: {scheme.start_date} • Expected Total: {formatINR(expectedGrandTotal)} • Collected: {formatINR(grandTotal)}
+              </div>
+            </div>
+
+            <table className="print-table">
+              <thead>
+                <tr>
+                  <th style={{ width: '32px' }}>Sr.</th>
+                  <th style={{ width: '160px', textAlign: 'left' }}>Member Name</th>
+                  <th style={{ width: '90px', textAlign: 'left' }}>Phone</th>
+                  <th style={{ width: '75px', textAlign: 'right' }}>Rate/Wk</th>
+                  <th style={{ width: '85px', textAlign: 'right' }}>Target Expected</th>
+                  <th style={{ width: '85px', textAlign: 'right' }}>Total Paid</th>
+                  <th style={{ width: '85px', textAlign: 'right' }}>Balance Due</th>
+                  <th style={{ textAlign: 'left' }}>Pot / Payout Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {members.map((m) => {
+                  const weeklyRate = getMemberWeeklyExpected(m);
+                  const memberTotal = rowTotals[m.id] || 0;
+                  const mExpected = memberExpectedTotals[m.id] || (scheme.total_weeks * weeklyRate);
+                  const balance = memberTotal - mExpected;
+                  const payout = payoutMap.get(m.id);
+
+                  return (
+                    <tr key={m.id}>
+                      <td style={{ textAlign: 'center', fontWeight: 700 }}>
+                        #{m.serial_number || m.turn_week}
+                      </td>
+                      <td style={{ fontWeight: 600 }}>{m.name}</td>
+                      <td>{m.phone || '—'}</td>
+                      <td style={{ textAlign: 'right' }}>{formatINR(weeklyRate)}/wk</td>
+                      <td style={{ textAlign: 'right' }}>{formatINR(mExpected)}</td>
+                      <td style={{ textAlign: 'right', fontWeight: 700, color: '#166534' }}>
+                        {formatINR(memberTotal)}
+                      </td>
+                      <td style={{ textAlign: 'right', fontWeight: 600, color: balance < 0 ? '#991B1B' : '#64748B' }}>
+                        {balance < 0 ? `-${formatINR(Math.abs(balance))}` : '0'}
+                      </td>
+                      <td style={{ fontSize: '7pt' }}>
+                        {payout ? (
+                          payout.status === 'given' ? (
+                            <span style={{ color: '#1E40AF', fontWeight: 600 }}>
+                              ✓ Disbursed {formatINR(payout.final_payout_amount)} (Turn #{payout.turn_week})
+                            </span>
+                          ) : (
+                            <span style={{ color: '#B45309', fontWeight: 600 }}>
+                              Turn #{payout.turn_week} (Pending Disbursal)
+                            </span>
+                          )
+                        ) : (
+                          <span style={{ color: '#94A3B8' }}>Pending (Turn #{m.turn_week})</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td style={{ textAlign: 'center' }}>TOTALS</td>
+                  <td colSpan={2}>Count: {members.length} Members</td>
+                  <td style={{ textAlign: 'right' }}>
+                    {formatINR(members.reduce((acc, m) => acc + getMemberWeeklyExpected(m), 0))}/wk
+                  </td>
+                  <td style={{ textAlign: 'right' }}>{formatINR(expectedGrandTotal)}</td>
+                  <td style={{ textAlign: 'right', color: '#166534', fontWeight: 800 }}>
+                    {formatINR(grandTotal)}
+                  </td>
+                  <td style={{ textAlign: 'right', color: '#991B1B', fontWeight: 700 }}>
+                    {formatINR(expectedGrandTotal - grandTotal)}
+                  </td>
+                  <td></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Print Options Modal */}
+      <PrintRegisterModal
+        isOpen={isPrintOpen}
+        onClose={handleClosePrint}
+        scheme={scheme}
+        totalWeeks={scheme.total_weeks}
+        selectedSection={printSection}
+        onSelectSection={setPrintSection}
+        onConfirmPrint={handleConfirmPrint}
+      />
 
       {/* Cell Editor Modal */}
       {activeCell && (

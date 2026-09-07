@@ -78,8 +78,14 @@ export const App: React.FC = () => {
     }
   };
 
+  const [isPrintRegisterModalOpen, setIsPrintRegisterModalOpen] = useState(false);
+
   const handlePrint = () => {
-    window.print();
+    if (currentModule === 'bhishi' && activeTab === 'register') {
+      setIsPrintRegisterModalOpen(true);
+    } else {
+      window.print();
+    }
   };
 
   useEffect(() => {
@@ -204,6 +210,8 @@ export const App: React.FC = () => {
                 onFillWeekStandard={fillWeekStandard}
                 onOpenPayoutForMember={handleOpenPayoutForMember}
                 payoutMap={payoutMap}
+                isPrintModalOpen={isPrintRegisterModalOpen}
+                onClosePrintModal={() => setIsPrintRegisterModalOpen(false)}
               />
             )}
 
