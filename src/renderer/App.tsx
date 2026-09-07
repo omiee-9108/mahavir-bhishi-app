@@ -132,7 +132,7 @@ export const App: React.FC = () => {
   }
 
   return (
-    <div style={{ height: '100vh', maxHeight: '100vh', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+    <div className="app-layout" style={{ height: '100vh', maxHeight: '100vh', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
       {/* Navigation & Header */}
       <Navbar
         currentModule={currentModule}
@@ -151,7 +151,7 @@ export const App: React.FC = () => {
       />
 
       {/* Main Content Area */}
-      <main style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+      <main className="app-main-content" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         {/* MONTHLY RECURRING DEPOSIT (RD) MODULE - COMPLETELY DECOUPLED */}
         {currentModule === 'rd' ? (
           <RdModule />

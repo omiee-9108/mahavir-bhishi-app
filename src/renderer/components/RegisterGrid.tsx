@@ -298,7 +298,7 @@ export const RegisterGrid: React.FC<RegisterGridProps> = ({
   };
 
   return (
-    <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', padding: '10px 18px', overflow: 'hidden', height: '100%' }}>
+    <div className="register-grid-outer" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', padding: '10px 18px', overflow: 'hidden', height: '100%' }}>
       {/* Control Bar: Search, Stats, Legend */}
       <div className="no-print" style={{ flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px', gap: '14px', flexWrap: 'wrap' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
