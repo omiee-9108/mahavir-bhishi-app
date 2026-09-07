@@ -227,6 +227,14 @@ body {
 }
 
 /* Form Controls & Inputs */
+input,
+textarea,
+select,
+[contenteditable="true"] {
+  user-select: text !important;
+  -webkit-user-select: text !important;
+}
+
 input[type="text"],
 input[type="number"],
 input[type="tel"],
@@ -239,6 +247,8 @@ textarea {
   color: var(--text-primary);
   font-size: 13px;
   transition: border-color 0.15s, box-shadow 0.15s;
+  user-select: text !important;
+  -webkit-user-select: text !important;
 }
 
 /* Hide number spinners completely across all browsers */

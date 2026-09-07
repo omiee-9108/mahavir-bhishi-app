@@ -5,7 +5,7 @@ import {
   AlertCircle,
   Calendar,
 } from 'lucide-react';
-import { formatINR } from '../../utils/currency';
+import { formatINR, sanitizeAmountInput } from '../../utils/currency';
 import { formatDate, getTodayDate } from '../../utils/date';
 import { calculateRdMaturity, calculateMaturityDate } from '../../utils/rdCalculations';
 
@@ -389,18 +389,16 @@ export const RdAccountModal: React.FC<RdAccountModalProps> = ({
               <input
                 type="text"
                 inputMode="decimal"
-                pattern="[0-9.]*"
                 autoComplete="off"
                 required
                 className="tabular-numbers"
                 placeholder="1000"
                 value={monthlyAmountStr}
-                onChange={(e) => {
-                  const clean = e.target.value.replace(/[^0-9.]/g, '');
-                  const parts = clean.split('.');
-                  setMonthlyAmountStr(parts.length > 2 ? parts[0] + '.' + parts.slice(1).join('') : clean);
+                onChange={(e) => setMonthlyAmountStr(sanitizeAmountInput(e.target.value))}
+                onFocus={(e) => {
+                  const target = e.currentTarget;
+                  setTimeout(() => target?.select(), 10);
                 }}
-                onFocus={(e) => e.target.select()}
                 style={{
                   width: '100%',
                   padding: '7px 10px',
@@ -421,18 +419,16 @@ export const RdAccountModal: React.FC<RdAccountModalProps> = ({
                 <input
                   type="text"
                   inputMode="decimal"
-                  pattern="[0-9.]*"
                   autoComplete="off"
                   required
                   className="tabular-numbers"
                   placeholder="e.g. 8.0"
                   value={interestRateStr}
-                  onChange={(e) => {
-                    const clean = e.target.value.replace(/[^0-9.]/g, '');
-                    const parts = clean.split('.');
-                    setInterestRateStr(parts.length > 2 ? parts[0] + '.' + parts.slice(1).join('') : clean);
+                  onChange={(e) => setInterestRateStr(sanitizeAmountInput(e.target.value))}
+                  onFocus={(e) => {
+                    const target = e.currentTarget;
+                    setTimeout(() => target?.select(), 10);
                   }}
-                  onFocus={(e) => e.target.select()}
                   style={{
                     width: '100%',
                     padding: '7px 10px',

@@ -6,7 +6,7 @@ import {
   Trash2,
   Receipt,
 } from 'lucide-react';
-import { formatINR, parseAmount } from '../utils/currency';
+import { formatINR, parseAmount, sanitizeAmountInput } from '../utils/currency';
 import { getTodayDate, formatDate } from '../utils/date';
 
 interface PayoutModalProps {
@@ -35,9 +35,9 @@ export const PayoutModal: React.FC<PayoutModalProps> = ({
     if (members.length > 0) return members[0].id;
     return '';
   });
-  const [baseAmount, setBaseAmount] = useState<number>(0);
-  const [adminFee, setAdminFee] = useState<number>(0);
-  const [interestPercent, setInterestPercent] = useState<number>(0);
+  const [baseAmountStr, setBaseAmountStr] = useState<string>('0');
+  const [adminFeeStr, setAdminFeeStr] = useState<string>('0');
+  const [interestPercentStr, setInterestPercentStr] = useState<string>('0');
   const [payoutDate, setPayoutDate] = useState<string>(getTodayDate());
   const [status, setStatus] = useState<PayoutStatus>('given');
   const [notes, setNotes] = useState<string>('');
@@ -81,6 +81,10 @@ export const PayoutModal: React.FC<PayoutModalProps> = ({
     return rowTotals[activeMember.id] || 0;
   }, [activeMember, rowTotals]);
 
+  const baseAmount = parseAmount(baseAmountStr);
+  const adminFee = parseAmount(adminFeeStr);
+  const interestPercent = parseAmount(interestPercentStr);
+
   // 1 week money kept as admin fee
   const oneWeekMoney = useMemo(() => {
     if (!activeMember) return 0;
@@ -98,15 +102,16 @@ export const PayoutModal: React.FC<PayoutModalProps> = ({
 
   useEffect(() => {
     if (existingPayout) {
-      setBaseAmount(existingPayout.total_paid_so_far);
-      setAdminFee(existingPayout.admin_fee !== undefined ? existingPayout.admin_fee : oneWeekMoney);
-      const netBase = Math.max(0, existingPayout.total_paid_so_far - (existingPayout.admin_fee !== undefined ? existingPayout.admin_fee : oneWeekMoney));
+      setBaseAmountStr(String(existingPayout.total_paid_so_far ?? 0));
+      const fee = existingPayout.admin_fee !== undefined ? existingPayout.admin_fee : oneWeekMoney;
+      setAdminFeeStr(String(fee));
+      const netBase = Math.max(0, existingPayout.total_paid_so_far - fee);
       if (existingPayout.interest_percentage !== undefined && existingPayout.interest_percentage > 0) {
-        setInterestPercent(existingPayout.interest_percentage);
+        setInterestPercentStr(String(existingPayout.interest_percentage));
       } else if (netBase > 0) {
-        setInterestPercent(parseFloat(((existingPayout.interest_amount / netBase) * 100).toFixed(2)));
+        setInterestPercentStr(String(parseFloat(((existingPayout.interest_amount / netBase) * 100).toFixed(2))));
       } else {
-        setInterestPercent(0);
+        setInterestPercentStr('0');
       }
       setPayoutDate(existingPayout.payout_date || getTodayDate());
       setStatus(existingPayout.status);
@@ -115,9 +120,9 @@ export const PayoutModal: React.FC<PayoutModalProps> = ({
       const paid = rowTotals[activeMember.id] || 0;
       const rate = (activeMember.weekly_commitment && activeMember.weekly_commitment > 0) ? activeMember.weekly_commitment : (scheme.contribution_amount || 0);
       const target = rate * scheme.total_weeks;
-      setBaseAmount(paid > 0 ? paid : target);
-      setAdminFee(rate);
-      setInterestPercent(0);
+      setBaseAmountStr(String(paid > 0 ? paid : target));
+      setAdminFeeStr(String(rate));
+      setInterestPercentStr('0');
       setPayoutDate(getTodayDate());
       setStatus('given');
       setNotes('');
@@ -258,18 +263,15 @@ export const PayoutModal: React.FC<PayoutModalProps> = ({
                     <input
                       type="text"
                       inputMode="decimal"
-                      pattern="[0-9.]*"
                       autoComplete="off"
                       required
                       className="tabular-numbers"
-                      value={baseAmount === 0 ? '' : String(baseAmount)}
-                      onChange={(e) => {
-                        const clean = e.target.value.replace(/[^0-9.]/g, '');
-                        const parts = clean.split('.');
-                        const sanitized = parts.length > 2 ? parts[0] + '.' + parts.slice(1).join('') : clean;
-                        setBaseAmount(parseFloat(sanitized) || 0);
+                      value={baseAmountStr}
+                      onChange={(e) => setBaseAmountStr(sanitizeAmountInput(e.target.value))}
+                      onFocus={(e) => {
+                        const target = e.currentTarget;
+                        setTimeout(() => target?.select(), 10);
                       }}
-                      onFocus={(e) => e.target.select()}
                       placeholder="0"
                       style={{
                         width: '100%',
@@ -296,7 +298,7 @@ export const PayoutModal: React.FC<PayoutModalProps> = ({
                     <div style={{ display: 'flex', gap: '4px' }}>
                       <button
                         type="button"
-                        onClick={() => setAdminFee(oneWeekMoney)}
+                        onClick={() => setAdminFeeStr(String(oneWeekMoney))}
                         style={{
                           padding: '1px 6px',
                           fontSize: '10px',
@@ -313,7 +315,7 @@ export const PayoutModal: React.FC<PayoutModalProps> = ({
                       </button>
                       <button
                         type="button"
-                        onClick={() => setAdminFee(0)}
+                        onClick={() => setAdminFeeStr('0')}
                         style={{
                           padding: '1px 6px',
                           fontSize: '10px',
@@ -335,17 +337,14 @@ export const PayoutModal: React.FC<PayoutModalProps> = ({
                     <input
                       type="text"
                       inputMode="decimal"
-                      pattern="[0-9.]*"
                       autoComplete="off"
                       className="tabular-numbers"
-                      value={adminFee === 0 ? '' : String(adminFee)}
-                      onChange={(e) => {
-                        const clean = e.target.value.replace(/[^0-9.]/g, '');
-                        const parts = clean.split('.');
-                        const sanitized = parts.length > 2 ? parts[0] + '.' + parts.slice(1).join('') : clean;
-                        setAdminFee(parseFloat(sanitized) || 0);
+                      value={adminFeeStr}
+                      onChange={(e) => setAdminFeeStr(sanitizeAmountInput(e.target.value))}
+                      onFocus={(e) => {
+                        const target = e.currentTarget;
+                        setTimeout(() => target?.select(), 10);
                       }}
-                      onFocus={(e) => e.target.select()}
                       placeholder="0"
                       style={{
                         width: '100%',
@@ -378,17 +377,14 @@ export const PayoutModal: React.FC<PayoutModalProps> = ({
                     <input
                       type="text"
                       inputMode="decimal"
-                      pattern="[0-9.]*"
                       autoComplete="off"
                       className="tabular-numbers"
-                      value={interestPercent === 0 ? '' : String(interestPercent)}
-                      onChange={(e) => {
-                        const clean = e.target.value.replace(/[^0-9.]/g, '');
-                        const parts = clean.split('.');
-                        const sanitized = parts.length > 2 ? parts[0] + '.' + parts.slice(1).join('') : clean;
-                        setInterestPercent(parseFloat(sanitized) || 0);
+                      value={interestPercentStr}
+                      onChange={(e) => setInterestPercentStr(sanitizeAmountInput(e.target.value))}
+                      onFocus={(e) => {
+                        const target = e.currentTarget;
+                        setTimeout(() => target?.select(), 10);
                       }}
-                      onFocus={(e) => e.target.select()}
                       placeholder="0"
                       style={{
                         width: '100%',

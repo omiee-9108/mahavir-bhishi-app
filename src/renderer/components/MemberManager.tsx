@@ -12,7 +12,7 @@ import {
   Check,
   Coins,
 } from 'lucide-react';
-import { formatINR } from '../utils/currency';
+import { formatINR, sanitizeAmountInput } from '../utils/currency';
 
 interface MemberManagerProps {
   scheme: Scheme;
@@ -245,16 +245,14 @@ export const MemberManager: React.FC<MemberManagerProps> = ({
                           <input
                             type="text"
                             inputMode="decimal"
-                            pattern="[0-9.]*"
                             autoFocus
                             className="tabular-numbers"
                             value={inlineRateValue}
-                            onChange={(e) => {
-                              const clean = e.target.value.replace(/[^0-9.]/g, '');
-                              const parts = clean.split('.');
-                              setInlineRateValue(parts.length > 2 ? parts[0] + '.' + parts.slice(1).join('') : clean);
+                            onChange={(e) => setInlineRateValue(sanitizeAmountInput(e.target.value))}
+                            onFocus={(e) => {
+                              const target = e.currentTarget;
+                              setTimeout(() => target?.select(), 10);
                             }}
-                            onFocus={(e) => e.target.select()}
                             onKeyDown={(e) => {
                               if (e.key === 'Enter') saveInlineRate(m.id);
                               if (e.key === 'Escape') setEditingRateMemberId(null);
@@ -481,18 +479,18 @@ export const MemberManager: React.FC<MemberManagerProps> = ({
                   <input
                     type="text"
                     inputMode="decimal"
-                    pattern="[0-9.]*"
                     autoComplete="off"
                     required
                     className="tabular-numbers"
                     placeholder="Enter amount (e.g. 50, 100, 500, 1000)"
                     value={weeklyCommitmentStr}
                     onChange={(e) => {
-                      const clean = e.target.value.replace(/[^0-9.]/g, '');
-                      const parts = clean.split('.');
-                      setWeeklyCommitmentStr(parts.length > 2 ? parts[0] + '.' + parts.slice(1).join('') : clean);
+                      setWeeklyCommitmentStr(sanitizeAmountInput(e.target.value));
                     }}
-                    onFocus={(e) => e.target.select()}
+                    onFocus={(e) => {
+                      const el = e.target;
+                      setTimeout(() => el?.select(), 10);
+                    }}
                     style={{
                       flex: 1,
                       padding: '8px 12px',

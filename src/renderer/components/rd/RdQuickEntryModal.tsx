@@ -11,7 +11,7 @@ import {
   RotateCcw,
   ArrowRight,
 } from 'lucide-react';
-import { formatINR } from '../../utils/currency';
+import { formatINR, sanitizeAmountInput } from '../../utils/currency';
 import { getTodayDate } from '../../utils/date';
 import { generateMonthLabels } from '../../utils/rdCalculations';
 
@@ -126,9 +126,7 @@ export const RdQuickEntryModal: React.FC<RdQuickEntryModalProps> = ({
   const handleAmountChange = (accountId: string, rawVal: string) => {
     const acc = sortedAccounts.find((a) => a.id === accountId);
     const target = acc ? acc.monthly_amount : 0;
-    const clean = rawVal.replace(/[^0-9.]/g, '');
-    const parts = clean.split('.');
-    const valueStr = parts.length > 2 ? parts[0] + '.' + parts.slice(1).join('') : clean;
+    const valueStr = sanitizeAmountInput(rawVal);
     const num = parseFloat(valueStr);
     const validNum = isNaN(num) || num < 0 ? 0 : num;
 
@@ -713,14 +711,13 @@ export const RdQuickEntryModal: React.FC<RdQuickEntryModalProps> = ({
               <input
                 type="text"
                 inputMode="decimal"
-                pattern="[0-9.]*"
                 autoComplete="off"
                 placeholder="₹ Amount"
                 value={customFillAmount}
-                onChange={(e) => {
-                  const clean = e.target.value.replace(/[^0-9.]/g, '');
-                  const parts = clean.split('.');
-                  setCustomFillAmount(parts.length > 2 ? parts[0] + '.' + parts.slice(1).join('') : clean);
+                onChange={(e) => setCustomFillAmount(sanitizeAmountInput(e.target.value))}
+                onFocus={(e) => {
+                  const target = e.currentTarget;
+                  setTimeout(() => target?.select(), 10);
                 }}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') handleApplyCustomFill();
@@ -863,14 +860,16 @@ export const RdQuickEntryModal: React.FC<RdQuickEntryModalProps> = ({
                               ref={(el) => { inputRefs.current[acc.id] = el; }}
                               type="text"
                               inputMode="decimal"
-                              pattern="[0-9.]*"
                               autoComplete="off"
                               placeholder="0"
                               disabled={isSaving}
                               value={row.amountText !== undefined ? row.amountText : (row.amount > 0 ? String(row.amount) : '')}
                               onChange={(e) => handleAmountChange(acc.id, e.target.value)}
                               onKeyDown={(e) => handleKeyDown(e, index)}
-                              onFocus={(e) => e.target.select()}
+                              onFocus={(e) => {
+                                const target = e.currentTarget;
+                                setTimeout(() => target?.select(), 10);
+                              }}
                               style={{
                                 width: '100%',
                                 padding: '5px 6px 5px 18px',

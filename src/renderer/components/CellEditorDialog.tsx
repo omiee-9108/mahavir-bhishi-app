@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Member, Contribution, PaymentStatus } from '../../types';
 import { X, Check } from 'lucide-react';
 import { getTodayDate } from '../utils/date';
-import { formatINR, parseAmount } from '../utils/currency';
+import { formatINR, parseAmount, sanitizeAmountInput } from '../utils/currency';
 
 interface CellEditorDialogProps {
   isOpen: boolean;
@@ -64,9 +64,7 @@ export const CellEditorDialog: React.FC<CellEditorDialogProps> = ({
   if (!isOpen || !member) return null;
 
   const handleAmountChange = (rawVal: string) => {
-    const clean = rawVal.replace(/[^0-9.]/g, '');
-    const parts = clean.split('.');
-    const valStr = parts.length > 2 ? parts[0] + '.' + parts.slice(1).join('') : clean;
+    const valStr = sanitizeAmountInput(rawVal);
     setAmountStr(valStr);
 
     const num = parseFloat(valStr);
@@ -145,14 +143,16 @@ export const CellEditorDialog: React.FC<CellEditorDialogProps> = ({
               ref={inputRef}
               type="text"
               inputMode="decimal"
-              pattern="[0-9.]*"
               autoComplete="off"
               placeholder="0"
               required
               className="tabular-numbers"
               value={amountStr}
               onChange={(e) => handleAmountChange(e.target.value)}
-              onFocus={(e) => e.target.select()}
+              onFocus={(e) => {
+                const el = e.target;
+                setTimeout(() => el?.select(), 10);
+              }}
               style={{
                 width: '100%',
                 background: '#FFFFFF',

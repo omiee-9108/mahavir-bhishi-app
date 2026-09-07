@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { RdScheme, RdAccount, RdSettlement, RdSettlementType, RdPaymentMode } from '../../../types';
 import { X, Coins, CheckCircle2, AlertCircle } from 'lucide-react';
-import { formatINR } from '../../utils/currency';
+import { formatINR, sanitizeAmountInput } from '../../utils/currency';
 import { getTodayDate, formatDate } from '../../utils/date';
 import { calculateRdMaturity, calculateMaturityDate } from '../../utils/rdCalculations';
 
@@ -336,18 +336,18 @@ export const RdSettlementModal: React.FC<RdSettlementModalProps> = ({
                   <input
                     type="text"
                     inputMode="decimal"
-                    pattern="[0-9.]*"
                     autoComplete="off"
                     value={interestRateStr}
                     onChange={(e) => {
-                      const clean = e.target.value.replace(/[^0-9.]/g, '');
-                      const parts = clean.split('.');
-                      const sanitized = parts.length > 2 ? parts[0] + '.' + parts.slice(1).join('') : clean;
+                      const sanitized = sanitizeAmountInput(e.target.value);
                       setInterestRateStr(sanitized);
                       const r = parseFloat(sanitized) || 0;
                       setInterestAmount(computeInterestForRate(r));
                     }}
-                    onFocus={(e) => e.target.select()}
+                    onFocus={(e) => {
+                      const target = e.currentTarget;
+                      setTimeout(() => target?.select(), 10);
+                    }}
                     style={{
                       width: '75px',
                       padding: '4px 6px',
@@ -379,16 +379,14 @@ export const RdSettlementModal: React.FC<RdSettlementModalProps> = ({
                 <input
                   type="text"
                   inputMode="decimal"
-                  pattern="[0-9.]*"
                   autoComplete="off"
                   placeholder="0"
                   value={penaltyStr}
-                  onChange={(e) => {
-                    const clean = e.target.value.replace(/[^0-9.]/g, '');
-                    const parts = clean.split('.');
-                    setPenaltyStr(parts.length > 2 ? parts[0] + '.' + parts.slice(1).join('') : clean);
+                  onChange={(e) => setPenaltyStr(sanitizeAmountInput(e.target.value))}
+                  onFocus={(e) => {
+                    const target = e.currentTarget;
+                    setTimeout(() => target?.select(), 10);
                   }}
-                  onFocus={(e) => e.target.select()}
                   style={{
                     width: '110px',
                     padding: '4px 6px',

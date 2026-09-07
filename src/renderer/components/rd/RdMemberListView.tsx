@@ -24,7 +24,7 @@ import {
   Zap,
   X,
 } from 'lucide-react';
-import { formatINR } from '../../utils/currency';
+import { formatINR, sanitizeAmountInput } from '../../utils/currency';
 import { formatDate, formatShortDate, getTodayDate } from '../../utils/date';
 import {
   calculateRdMaturity,
@@ -1304,17 +1304,15 @@ export const RdMemberListView: React.FC<RdMemberListViewProps> = ({
                   <input
                     type="text"
                     inputMode="decimal"
-                    pattern="[0-9.]*"
                     autoComplete="off"
                     autoFocus
                     placeholder="0"
                     value={cellAmountStr}
-                    onChange={(e) => {
-                      const clean = e.target.value.replace(/[^0-9.]/g, '');
-                      const parts = clean.split('.');
-                      setCellAmountStr(parts.length > 2 ? parts[0] + '.' + parts.slice(1).join('') : clean);
+                    onChange={(e) => setCellAmountStr(sanitizeAmountInput(e.target.value))}
+                    onFocus={(e) => {
+                      const target = e.currentTarget;
+                      setTimeout(() => target?.select(), 10);
                     }}
-                    onFocus={(e) => e.target.select()}
                     style={{
                       flex: 1,
                       padding: '7px 10px',
