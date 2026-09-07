@@ -100,10 +100,11 @@ export const PayoutModal: React.FC<PayoutModalProps> = ({
     if (existingPayout) {
       setBaseAmount(existingPayout.total_paid_so_far);
       setAdminFee(existingPayout.admin_fee !== undefined ? existingPayout.admin_fee : oneWeekMoney);
+      const netBase = Math.max(0, existingPayout.total_paid_so_far - (existingPayout.admin_fee !== undefined ? existingPayout.admin_fee : oneWeekMoney));
       if (existingPayout.interest_percentage !== undefined && existingPayout.interest_percentage > 0) {
         setInterestPercent(existingPayout.interest_percentage);
-      } else if (existingPayout.total_paid_so_far > 0) {
-        setInterestPercent(parseFloat(((existingPayout.interest_amount / existingPayout.total_paid_so_far) * 100).toFixed(2)));
+      } else if (netBase > 0) {
+        setInterestPercent(parseFloat(((existingPayout.interest_amount / netBase) * 100).toFixed(2)));
       } else {
         setInterestPercent(0);
       }
@@ -127,9 +128,12 @@ export const PayoutModal: React.FC<PayoutModalProps> = ({
   const sanitizedAdminFee = Number.isFinite(adminFee) ? Math.max(0, adminFee) : 0;
   const sanitizedInterestPercent = Number.isFinite(interestPercent) ? Math.max(0, interestPercent) : 0;
 
+  // Interest calculated on (Principal / Base Amount - Admin Fee)
+  const netPrincipalForInterest = Math.max(0, sanitizedBaseAmount - sanitizedAdminFee);
+
   const interestAmount = useMemo(() => {
-    return Math.round((sanitizedBaseAmount * sanitizedInterestPercent) / 100);
-  }, [sanitizedBaseAmount, sanitizedInterestPercent]);
+    return Math.round((netPrincipalForInterest * sanitizedInterestPercent) / 100);
+  }, [netPrincipalForInterest, sanitizedInterestPercent]);
 
   const finalPayoutAmount = useMemo(() => {
     return Math.max(0, sanitizedBaseAmount - sanitizedAdminFee + interestAmount);
@@ -404,7 +408,7 @@ export const PayoutModal: React.FC<PayoutModalProps> = ({
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px', fontSize: '12px', background: '#FEF3C7', padding: '6px 10px', borderRadius: '4px', border: '1px solid #FDE68A' }}>
                     <span style={{ color: '#92400E', fontWeight: 600 }}>Calculated Interest in ₹:</span>
                     <strong className="tabular-numbers" style={{ color: '#92400E', fontSize: '14px' }}>
-                      +{formatINR(interestAmount)} ({interestPercent}% of {formatINR(baseAmount)})
+                      +{formatINR(interestAmount)} ({interestPercent}% of {formatINR(netPrincipalForInterest)})
                     </strong>
                   </div>
                 </div>
@@ -418,7 +422,7 @@ export const PayoutModal: React.FC<PayoutModalProps> = ({
                       Final Total Payout Disbursed
                     </div>
                     <div className="tabular-numbers" style={{ fontSize: '11px', color: '#64748B', marginTop: '2px' }}>
-                      {formatINR(baseAmount)} (Base) - {formatINR(adminFee)} (1 Wk Fee) + {formatINR(interestAmount)} (Int)
+                      {formatINR(baseAmount)} (Base) - {formatINR(adminFee)} (1 Wk Fee) + {formatINR(interestAmount)} (Int on Net Base)
                     </div>
                   </div>
                   <div className="tabular-numbers" style={{ fontSize: '18px', fontWeight: 800, color: '#1E40AF' }}>
