@@ -32,7 +32,7 @@ jobs:
         run: npm run build
 
       - name: Package Windows Installer & Portable (.exe)
-        run: npx electron-builder --win --x64
+        run: npx electron-builder --win --x64 --ia32
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
