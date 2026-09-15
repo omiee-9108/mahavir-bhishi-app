@@ -1,5 +1,5 @@
 import fs from 'fs';
-import { app, BrowserWindow } from 'electron';
+import { app, BrowserWindow, nativeImage } from 'electron';
 import path from 'path';
 import { initDatabase, saveDbToDisk, flushDbToDiskImmediate } from './database';
 import { registerIpcHandlers } from './ipc-handlers';
@@ -103,6 +103,18 @@ async function createWindow(): Promise<void> {
 
 app.whenReady().then(async () => {
   if (gotTheLock) {
+    if (process.platform === 'darwin' && app.dock) {
+      try {
+        const dockIconPath = path.join(__dirname, '../../build/icon.png');
+        if (fs.existsSync(dockIconPath)) {
+          const img = nativeImage.createFromPath(dockIconPath);
+          app.dock.setIcon(img);
+        }
+      } catch (dockErr) {
+        console.warn('Could not set dock icon:', dockErr);
+      }
+    }
+
     registerIpcHandlers();
     try {
       await initDatabase();
