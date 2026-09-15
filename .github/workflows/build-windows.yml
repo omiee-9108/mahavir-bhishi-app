@@ -38,6 +38,7 @@ jobs:
 
       - name: Upload Build Artifacts
         uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: Mahavir-Bhishi-Windows
           path: release/*.exe
