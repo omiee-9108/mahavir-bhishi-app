@@ -8,7 +8,8 @@
   files: [
     'dist/**/*',
     'dist-electron/**/*',
-    'node_modules/sql.js/dist/sql-wasm.wasm',
+    'node_modules/**/*',
+    'build/**/*',
     'default_seed.db',
     'package.json'
   ],
@@ -28,6 +29,7 @@
     }
   ],
   win: {
+    icon: 'build/icon.ico',
     target: [
       {
         target: 'nsis',
@@ -37,13 +39,19 @@
         target: 'portable',
         arch: ['x64', 'ia32']
       }
-    ]
+    ],
+    requestedExecutionLevel: 'asInvoker'
   },
   nsis: {
     oneClick: false,
+    perMachine: false,
     allowToChangeInstallationDirectory: true,
-    createDesktopShortcut: true,
+    createDesktopShortcut: 'always',
     createStartMenuShortcut: true,
-    shortcutName: 'Mahavir Bhishi'
+    shortcutName: 'Mahavir Bhishi',
+    runAfterFinish: true,
+    installerIcon: 'build/icon.ico',
+    uninstallerIcon: 'build/icon.ico',
+    installerHeaderIcon: 'build/icon.ico'
   }
 }

@@ -8,7 +8,6 @@ yarn-error.log*
 dist/
 dist-electron/
 release/
-build/
 exports/
 
 # Local database & auto-backups
